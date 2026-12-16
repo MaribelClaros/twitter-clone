@@ -15,3 +15,11 @@ spring:
   web:
     locale: en
     locale-resolver: fixed
+server:
+  servlet:
+    session:
+      cookie:
+        http-only: true
+        same-site: lax
+        # Secure by default. Only local development over plain HTTP turns it off
+        secure: ${SESSION_COOKIE_SECURE:true}

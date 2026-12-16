@@ -7,6 +7,10 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.web.csrf.CsrfException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -34,6 +38,27 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         problem.setDetail("The request has invalid fields.");
         problem.setProperty(ERRORS_PROPERTY, errors);
         return handleExceptionInternal(ex, problem, headers, status, request);
+    }
+
+    // Same answer for an unknown email and a wrong password, so login does not reveal which emails exist
+    @ExceptionHandler(BadCredentialsException.class)
+    ProblemDetail handleBadCredentials() {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "Invalid email or password.");
+    }
+
+    @ExceptionHandler(AuthenticationException.class)
+    ProblemDetail handleAuthentication() {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "Authentication is required.");
+    }
+
+    @ExceptionHandler(CsrfException.class)
+    ProblemDetail handleCsrf() {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, "Missing or invalid CSRF token.");
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    ProblemDetail handleAccessDenied() {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, "Access is denied.");
     }
 
     @ExceptionHandler(FieldConflictException.class)

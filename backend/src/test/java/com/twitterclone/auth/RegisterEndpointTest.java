@@ -1,5 +1,6 @@
 package com.twitterclone.auth;
 
+import static com.twitterclone.CsrfTestSupport.csrfToken;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.twitterclone.TestcontainersConfiguration;
@@ -14,6 +15,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
@@ -56,6 +58,34 @@ class RegisterEndpointTest {
         assertThat(result).bodyJson().hasPath("$.id");
         assertThat(result).bodyJson().doesNotHavePath("$.password");
         assertThat(result).bodyJson().doesNotHavePath("$.passwordHash");
+    }
+
+    @Test
+    void logsTheNewUserIn() {
+        MvcTestResult result = register("ana@example.com", "ana", "Ana", "correct-horse");
+
+        MockHttpSession session = (MockHttpSession) result.getRequest().getSession(false);
+        assertThat(session).isNotNull();
+        assertThat(mvc.get().uri("/api/auth/me").session(session))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$.username")
+                .isEqualTo("ana");
+    }
+
+    @Test
+    void rejectsRequestWithoutCsrfToken() {
+        MvcTestResult result = mvc.post()
+                .uri(REGISTER_URL)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"email": "ana@example.com", "username": "ana", "displayName": "Ana", "password": "correct-horse"}
+                        """)
+                .exchange();
+
+        assertThat(result).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(result).hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+        assertThat(userRepository.count()).isZero();
     }
 
     @Test
@@ -115,6 +145,7 @@ class RegisterEndpointTest {
     void rejectsMalformedJsonWithProblemDetail() {
         MvcTestResult result = mvc.post()
                 .uri(REGISTER_URL)
+                .with(csrfToken())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{ not json")
                 .exchange();
@@ -126,6 +157,7 @@ class RegisterEndpointTest {
     private MvcTestResult register(String email, String username, String displayName, String password) {
         return mvc.post()
                 .uri(REGISTER_URL)
+                .with(csrfToken())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         {"email": "%s", "username": "%s", "displayName": "%s", "password": "%s"}
