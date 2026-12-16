@@ -32,8 +32,8 @@ class UsersTableTest {
     void generatesUuidV7IdAndDefaultsWhenOmitted() {
         insert("ana@example.com", "ana", "Ana");
 
-        Map<String, Object> row = jdbc.queryForMap(
-                "SELECT id, bio, created_at FROM users WHERE username = 'ana'", Map.of());
+        Map<String, Object> row =
+                jdbc.queryForMap("SELECT id, bio, created_at FROM users WHERE username = 'ana'", Map.of());
         assertThat(((UUID) row.get("id")).version()).isEqualTo(7);
         assertThat(row.get("bio")).isEqualTo("");
         assertThat(row.get("created_at")).isNotNull();
@@ -81,16 +81,14 @@ class UsersTableTest {
         jdbc.update("""
                 INSERT INTO users (email, username, display_name, password_hash)
                 VALUES (:email, :username, :displayName, 'hash')
-                """,
-                Map.of("email", email, "username", username, "displayName", displayName));
+                """, Map.of("email", email, "username", username, "displayName", displayName));
     }
 
     private void insertWithBio(String bio) {
         jdbc.update("""
                 INSERT INTO users (email, username, display_name, password_hash, bio)
                 VALUES ('ana@example.com', 'ana', 'Ana', 'hash', :bio)
-                """,
-                Map.of("bio", bio));
+                """, Map.of("bio", bio));
     }
 
     private static void assertRejectedBy(String constraint, Runnable insert) {

@@ -38,8 +38,7 @@ public class User {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
-    protected User() {
-    }
+    protected User() {}
 
     public User(String email, String username, String displayName, String passwordHash) {
         this.email = Objects.requireNonNull(email, "email must not be null").toLowerCase(Locale.ROOT);

@@ -9,6 +9,5 @@ import org.springframework.context.annotation.Import;
 class TwitterCloneApplicationTests {
 
     @Test
-    void contextLoads() {
-    }
+    void contextLoads() {}
 }
