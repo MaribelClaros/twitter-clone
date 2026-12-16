@@ -15,6 +15,12 @@ import org.hibernate.annotations.UuidGenerator;
 @Table(name = "users")
 public class User {
 
+    /** Must match the users_username_format constraint in the database. */
+    public static final String USERNAME_PATTERN = "^[A-Za-z0-9_]{3,15}$";
+
+    /** Must match the users_display_name_length constraint in the database. */
+    public static final int DISPLAY_NAME_MAX_LENGTH = 50;
+
     @Id
     @UuidGenerator(style = UuidGenerator.Style.VERSION_7)
     private UUID id;
@@ -43,7 +49,8 @@ public class User {
     public User(String email, String username, String displayName, String passwordHash) {
         this.email = Objects.requireNonNull(email, "email must not be null").toLowerCase(Locale.ROOT);
         this.username = Objects.requireNonNull(username, "username must not be null");
-        this.displayName = Objects.requireNonNull(displayName, "displayName must not be null");
+        this.displayName = Objects.requireNonNull(displayName, "displayName must not be null")
+                .strip();
         this.passwordHash = Objects.requireNonNull(passwordHash, "passwordHash must not be null");
     }
 

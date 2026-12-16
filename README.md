@@ -20,6 +20,7 @@ In development the Vite dev server takes the place of nginx and proxies `/api` t
   - Controllers only receive and return DTOs, never entities.
   - Business logic lives in services.
   - SQL and queries live only in repositories.
+  - These rules, plus no dependency cycles between features and a `common` package that depends on no feature, are enforced by ArchUnit tests (`ArchitectureTest`).
 - Spring Data JPA for writes and simple reads. List reads (timeline, profile, search) use queries projected to DTOs to avoid N+1.
 - Errors as `ProblemDetail` (RFC 9457) from a single `@RestControllerAdvice`.
   - 400 validation, with per-field details
@@ -87,10 +88,11 @@ LIMIT :size + 1
 ![Sequence of a login, from getting the CSRF token to using the session cookie on the next request](docs/diagrams/login.png)
 
 - Spring Security with server-side sessions and our own users table. No external providers.
-- Passwords hashed with BCrypt. Minimum 8 characters.
+- Passwords hashed with BCrypt. Minimum 8 characters, maximum 72 bytes. BCrypt ignores anything after 72 bytes, so longer passwords are rejected instead of silently truncated.
 - Session cookie `HttpOnly`, `SameSite=Lax`, `Secure` configurable per environment (off in local development).
 - JSON login and registration from the SPA, not the default form login. Registering logs the user in.
 - Login with email and password. Generic "invalid credentials" error that does not reveal whether the email exists.
+- Registering with an email that is already taken returns 409. This reveals that the email has an account, a known trade-off. Returning the same response in every case only works together with email verification, which is out of scope and left as a future improvement. A taken username also returns 409, which leaks nothing because usernames are public.
 - Session id rotated on login (session fixation protection, enabled by default).
 - CSRF enabled with `CookieCsrfTokenRepository` (`XSRF-TOKEN` cookie readable by JS). The client sends the `X-XSRF-TOKEN` header on every state-changing request.
 - A request to `/api/**` without a session gets a JSON 401, never a redirect.

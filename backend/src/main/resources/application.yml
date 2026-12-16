@@ -11,3 +11,7 @@ spring:
     hibernate:
       ddl-auto: validate
     open-in-view: false
+  # API messages, including validation errors, are always in English regardless of the server or client locale
+  web:
+    locale: en
+    locale-resolver: fixed

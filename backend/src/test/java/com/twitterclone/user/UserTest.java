@@ -15,6 +15,13 @@ class UserTest {
     }
 
     @Test
+    void stripsDisplayName() {
+        User user = new User("ana@example.com", "ana", "  Ana  ", "hash");
+
+        assertThat(user.getDisplayName()).isEqualTo("Ana");
+    }
+
+    @Test
     void startsWithEmptyBio() {
         User user = new User("ana@example.com", "ana", "Ana", "hash");
 
