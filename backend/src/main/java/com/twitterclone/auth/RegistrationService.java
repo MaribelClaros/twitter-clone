@@ -18,10 +18,12 @@ public class RegistrationService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final AuthRateLimits rateLimits;
 
-    RegistrationService(UserRepository userRepository, PasswordEncoder passwordEncoder) {
+    RegistrationService(UserRepository userRepository, PasswordEncoder passwordEncoder, AuthRateLimits rateLimits) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
+        this.rateLimits = rateLimits;
     }
 
     /**
@@ -29,7 +31,8 @@ public class RegistrationService {
      * registrations with the same email or username cannot both succeed.
      */
     @Transactional
-    public CurrentUserResponse register(RegisterRequest request) {
+    public CurrentUserResponse register(RegisterRequest request, String clientIp) {
+        rateLimits.beforeRegistration(clientIp);
         User user = new User(
                 request.email(), request.username(), request.displayName(), passwordEncoder.encode(request.password()));
         try {

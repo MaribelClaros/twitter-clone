@@ -1,5 +1,7 @@
 package com.twitterclone.auth;
 
+import static com.twitterclone.ClientIpTestSupport.fromClientIp;
+import static com.twitterclone.ClientIpTestSupport.uniqueClientIp;
 import static com.twitterclone.CsrfTestSupport.csrfToken;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -26,6 +28,8 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 class RegisterEndpointTest {
 
     private static final String REGISTER_URL = "/api/auth/register";
+
+    private final String clientIp = uniqueClientIp();
 
     @Autowired
     private MockMvcTester mvc;
@@ -66,7 +70,7 @@ class RegisterEndpointTest {
 
         MockHttpSession session = (MockHttpSession) result.getRequest().getSession(false);
         assertThat(session).isNotNull();
-        assertThat(mvc.get().uri("/api/auth/me").session(session))
+        assertThat(mvc.get().uri("/api/auth/me").with(fromClientIp(clientIp)).session(session))
                 .hasStatusOk()
                 .bodyJson()
                 .extractingPath("$.username")
@@ -77,6 +81,7 @@ class RegisterEndpointTest {
     void rejectsRequestWithoutCsrfToken() {
         MvcTestResult result = mvc.post()
                 .uri(REGISTER_URL)
+                .with(fromClientIp(clientIp))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         {"email": "ana@example.com", "username": "ana", "displayName": "Ana", "password": "correct-horse"}
@@ -145,6 +150,7 @@ class RegisterEndpointTest {
     void rejectsMalformedJsonWithProblemDetail() {
         MvcTestResult result = mvc.post()
                 .uri(REGISTER_URL)
+                .with(fromClientIp(clientIp))
                 .with(csrfToken())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{ not json")
@@ -157,6 +163,7 @@ class RegisterEndpointTest {
     private MvcTestResult register(String email, String username, String displayName, String password) {
         return mvc.post()
                 .uri(REGISTER_URL)
+                .with(fromClientIp(clientIp))
                 .with(csrfToken())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""

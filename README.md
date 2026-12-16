@@ -98,6 +98,11 @@ LIMIT :size + 1
 - A request to `/api/**` without a session gets a JSON 401, never a redirect.
 - Public endpoints are only `POST /api/auth/register`, `POST /api/auth/login` and `GET /api/auth/csrf`. Everything else, profiles included, requires a session.
 - Sessions live in the process memory. Running several instances would require Spring Session with JDBC or Redis.
+- Rate limits against brute force, answered with 429 and a `Retry-After` header
+  - Login: 20 attempts per minute per client IP, and 5 failed attempts per 15 minutes per email and client IP together. Counting failures per email alone would let anyone lock a user out by failing on purpose with their email. A successful login clears the failures.
+  - Registration: 5 per hour per client IP. This also slows down probing which emails have an account.
+  - The counters live in memory (Bucket4j with a bounded Caffeine cache), so like sessions they apply per instance. Several instances would need a shared store such as Redis.
+  - The client IP is the address of the connection. Behind a reverse proxy it must come from `X-Forwarded-For`, trusted only when set by that proxy, otherwise anyone could fake their IP and skip the limits.
 
 ### 5. API
 

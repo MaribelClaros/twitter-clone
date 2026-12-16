@@ -1,5 +1,7 @@
 package com.twitterclone.auth;
 
+import static com.twitterclone.ClientIpTestSupport.fromClientIp;
+import static com.twitterclone.ClientIpTestSupport.uniqueClientIp;
 import static com.twitterclone.CsrfTestSupport.csrfToken;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -35,6 +37,8 @@ class SessionEndpointsTest {
     private static final String CSRF_COOKIE = "XSRF-TOKEN";
     private static final String CSRF_HEADER = "X-XSRF-TOKEN";
 
+    private final String clientIp = uniqueClientIp();
+
     @Autowired
     private MockMvcTester mvc;
 
@@ -60,7 +64,8 @@ class SessionEndpointsTest {
 
     @Test
     void meRequiresAuthentication() {
-        MvcTestResult result = mvc.get().uri("/api/auth/me").exchange();
+        MvcTestResult result =
+                mvc.get().uri("/api/auth/me").with(fromClientIp(clientIp)).exchange();
 
         assertThat(result).hasStatus(HttpStatus.UNAUTHORIZED);
         assertThat(result).hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
@@ -69,7 +74,8 @@ class SessionEndpointsTest {
 
     @Test
     void anonymousRequestsDoNotCreateSessions() {
-        MvcTestResult result = mvc.get().uri("/api/auth/me").exchange();
+        MvcTestResult result =
+                mvc.get().uri("/api/auth/me").with(fromClientIp(clientIp)).exchange();
 
         assertThat(result).hasStatus(HttpStatus.UNAUTHORIZED);
         assertThat(result.getRequest().getSession(false)).isNull();
@@ -82,7 +88,7 @@ class SessionEndpointsTest {
         assertThat(result).hasStatusOk();
         assertThat(result).bodyJson().extractingPath("$.username").isEqualTo("ana");
         assertThat(result).bodyJson().doesNotHavePath("$.passwordHash");
-        assertThat(mvc.get().uri("/api/auth/me").session(sessionOf(result)))
+        assertThat(mvc.get().uri("/api/auth/me").with(fromClientIp(clientIp)).session(sessionOf(result)))
                 .hasStatusOk()
                 .bodyJson()
                 .extractingPath("$.email")
@@ -111,7 +117,8 @@ class SessionEndpointsTest {
         MockHttpSession session = new MockHttpSession();
         login("ana@example.com", "wrong-password", session);
 
-        assertThat(mvc.get().uri("/api/auth/me").session(session)).hasStatus(HttpStatus.UNAUTHORIZED);
+        assertThat(mvc.get().uri("/api/auth/me").with(fromClientIp(clientIp)).session(session))
+                .hasStatus(HttpStatus.UNAUTHORIZED);
     }
 
     @Test
@@ -134,6 +141,7 @@ class SessionEndpointsTest {
         // Like a browser, the request carries the session cookie. The id is only rotated for a session the client sent
         MvcTestResult result = mvc.post()
                 .uri("/api/auth/login")
+                .with(fromClientIp(clientIp))
                 .with(csrfToken())
                 .with(request -> {
                     request.setRequestedSessionId(idBeforeLogin);
@@ -166,26 +174,34 @@ class SessionEndpointsTest {
 
         MvcTestResult logout = mvc.post()
                 .uri("/api/auth/logout")
+                .with(fromClientIp(clientIp))
                 .with(csrfToken())
                 .session(session)
                 .exchange();
 
         assertThat(logout).hasStatus(HttpStatus.NO_CONTENT);
-        assertThat(mvc.get().uri("/api/auth/me").session(session)).hasStatus(HttpStatus.UNAUTHORIZED);
+        assertThat(mvc.get().uri("/api/auth/me").with(fromClientIp(clientIp)).session(session))
+                .hasStatus(HttpStatus.UNAUTHORIZED);
     }
 
     @Test
     void logoutRequiresCsrfToken() {
         MockHttpSession session = sessionOf(login("ana@example.com", PASSWORD, new MockHttpSession()));
 
-        assertThat(mvc.post().uri("/api/auth/logout").session(session)).hasStatus(HttpStatus.FORBIDDEN);
-        assertThat(mvc.get().uri("/api/auth/me").session(session)).hasStatusOk();
+        assertThat(mvc.post()
+                        .uri("/api/auth/logout")
+                        .with(fromClientIp(clientIp))
+                        .session(session))
+                .hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(mvc.get().uri("/api/auth/me").with(fromClientIp(clientIp)).session(session))
+                .hasStatusOk();
     }
 
     /** The real browser flow, without the test helper that fakes a valid CSRF token. */
     @Test
     void spaFlowWithCsrfCookieAndHeader() {
-        MvcTestResult csrf = mvc.get().uri("/api/auth/csrf").exchange();
+        MvcTestResult csrf =
+                mvc.get().uri("/api/auth/csrf").with(fromClientIp(clientIp)).exchange();
         assertThat(csrf).hasStatus(HttpStatus.NO_CONTENT);
         Cookie csrfCookie = latestCookie(csrf.getResponse(), CSRF_COOKIE);
         assertThat(csrfCookie.isHttpOnly()).isFalse();
@@ -193,6 +209,7 @@ class SessionEndpointsTest {
         MockHttpSession session = new MockHttpSession();
         MvcTestResult login = mvc.post()
                 .uri("/api/auth/login")
+                .with(fromClientIp(clientIp))
                 .session(session)
                 .cookie(csrfCookie)
                 .header(CSRF_HEADER, csrfCookie.getValue())
@@ -207,6 +224,7 @@ class SessionEndpointsTest {
 
         MvcTestResult logout = mvc.post()
                 .uri("/api/auth/logout")
+                .with(fromClientIp(clientIp))
                 .session(sessionOf(login))
                 .cookie(rotatedCookie)
                 .header(CSRF_HEADER, rotatedCookie.getValue())
@@ -217,6 +235,7 @@ class SessionEndpointsTest {
     private MvcTestResult login(String email, String password, MockHttpSession session) {
         return mvc.post()
                 .uri("/api/auth/login")
+                .with(fromClientIp(clientIp))
                 .with(csrfToken())
                 .session(session)
                 .contentType(MediaType.APPLICATION_JSON)

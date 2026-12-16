@@ -3,14 +3,18 @@ package com.twitterclone.auth;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import com.twitterclone.common.ratelimit.RateLimitExceededException;
 import com.twitterclone.user.EmailAlreadyTakenException;
 import com.twitterclone.user.User;
 import com.twitterclone.user.UserRepository;
 import com.twitterclone.user.UsernameAlreadyTakenException;
 import java.sql.SQLException;
+import java.time.Duration;
 import org.hibernate.exception.ConstraintViolationException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -24,6 +28,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 @ExtendWith(MockitoExtension.class)
 class RegistrationServiceTest {
 
+    private static final String CLIENT_IP = "10.0.0.1";
+
     private static final RegisterRequest REQUEST =
             new RegisterRequest("ana@example.com", "ana", "Ana", "plain-password");
 
@@ -33,11 +39,14 @@ class RegistrationServiceTest {
     @Mock
     private PasswordEncoder passwordEncoder;
 
+    @Mock
+    private AuthRateLimits rateLimits;
+
     private RegistrationService registrationService;
 
     @BeforeEach
     void setUp() {
-        registrationService = new RegistrationService(userRepository, passwordEncoder);
+        registrationService = new RegistrationService(userRepository, passwordEncoder, rateLimits);
     }
 
     @Test
@@ -45,7 +54,7 @@ class RegistrationServiceTest {
         when(passwordEncoder.encode("plain-password")).thenReturn("hashed-password");
         when(userRepository.saveAndFlush(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        registrationService.register(REQUEST);
+        registrationService.register(REQUEST, CLIENT_IP);
 
         ArgumentCaptor<User> saved = ArgumentCaptor.forClass(User.class);
         verify(userRepository).saveAndFlush(saved.capture());
@@ -57,7 +66,7 @@ class RegistrationServiceTest {
         when(passwordEncoder.encode(any())).thenReturn("hashed-password");
         when(userRepository.saveAndFlush(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        CurrentUserResponse response = registrationService.register(REQUEST);
+        CurrentUserResponse response = registrationService.register(REQUEST, CLIENT_IP);
 
         assertThat(response.email()).isEqualTo("ana@example.com");
         assertThat(response.username()).isEqualTo("ana");
@@ -69,14 +78,15 @@ class RegistrationServiceTest {
     void translatesDuplicateEmailIntoConflict() {
         givenSaveViolates("users_email_key");
 
-        assertThatThrownBy(() -> registrationService.register(REQUEST)).isInstanceOf(EmailAlreadyTakenException.class);
+        assertThatThrownBy(() -> registrationService.register(REQUEST, CLIENT_IP))
+                .isInstanceOf(EmailAlreadyTakenException.class);
     }
 
     @Test
     void translatesDuplicateUsernameIntoConflict() {
         givenSaveViolates("users_username_lower_key");
 
-        assertThatThrownBy(() -> registrationService.register(REQUEST))
+        assertThatThrownBy(() -> registrationService.register(REQUEST, CLIENT_IP))
                 .isInstanceOf(UsernameAlreadyTakenException.class);
     }
 
@@ -84,7 +94,19 @@ class RegistrationServiceTest {
     void rethrowsOtherIntegrityViolations() {
         DataIntegrityViolationException other = givenSaveViolates("users_bio_length");
 
-        assertThatThrownBy(() -> registrationService.register(REQUEST)).isSameAs(other);
+        assertThatThrownBy(() -> registrationService.register(REQUEST, CLIENT_IP))
+                .isSameAs(other);
+    }
+
+    @Test
+    void doesNotRegisterWhenRateLimited() {
+        doThrow(new RateLimitExceededException(Duration.ofMinutes(5)))
+                .when(rateLimits)
+                .beforeRegistration(CLIENT_IP);
+
+        assertThatThrownBy(() -> registrationService.register(REQUEST, CLIENT_IP))
+                .isInstanceOf(RateLimitExceededException.class);
+        verifyNoInteractions(userRepository, passwordEncoder);
     }
 
     private DataIntegrityViolationException givenSaveViolates(String constraint) {
