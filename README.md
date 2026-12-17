@@ -199,18 +199,20 @@ Dates are always UTC (ISO 8601). The frontend displays them in the browser's tim
 
 - **Backend unit** (JUnit 5, Mockito where there is logic). Validations (280 with emojis, username, bio), service rules (no self-follow, delete only your own tweets), cursor encoding.
 - **Backend integration** (`@SpringBootTest` + MockMvc + Testcontainers with real PostgreSQL). Every endpoint with its happy path and its errors (401, 403, 404, 409, 400). Timeline ordering, cursor with `created_at` ties, own tweets included, non-followed users excluded.
-- **Coverage** with JaCoCo. The build fails below 85%. Only the `main` class is excluded.
+- **Coverage** with JaCoCo in `mvn verify`, so CI enforces it too. The build fails below 85% of lines or of branches. Only the class with `main` is excluded, since it only starts Spring. Today it is around 99% of lines and 97% of branches. The report is in `backend/target/site/jacoco/index.html`.
 - **E2E** (Playwright, in `e2e/`) against the running stack. Register, logout, login with the new user, protected route without a session.
 - **Frontend** (Vitest + React Testing Library + MSW). Login flow, create tweet (counter, button disabled over 280, tweet shows up in the timeline), follow and unfollow.
 
 ### 8. Seed
 
-- `CommandLineRunner` enabled with `APP_SEED_ENABLED=true`, separate from migrations.
-- Idempotent. It does nothing if users already exist.
-- Deterministic (DataFaker with a fixed seed).
-- 12 users with 5 to 15 tweets each, dates relative to now spread over the last 14 days.
-- Each user follows 3 to 7 others, with cross-likes.
-- Fixed demo user for the README (`demo@flock.dev`), with its password defined in the seed.
+- A `CommandLineRunner` in the `seed` package, enabled with `APP_SEED_ENABLED=true`. Off by default, so demo data never reaches a real database by accident. It runs after the Flyway migrations and is separate from them, since migrations shape the schema and must not carry data.
+- Runs only on a database without users, in one transaction. It never mixes demo data with real users, and running it on every startup is safe.
+- A PostgreSQL advisory lock makes a second instance starting at the same time wait and then skip, instead of loading everything twice.
+- Deterministic: DataFaker with a fixed seed always gives the same users, tweets, follows and likes. Only the dates move, placed relative to now so the demo always looks recent.
+- 12 users, the demo user among them, with 5 to 15 tweets each spread over the last 14 days. Every user joined before that, so no tweet is older than its author.
+- Each user follows 3 to 7 others and likes about a third of their tweets.
+- Every seeded user goes through the same rules as registration, checked by a test.
+- Demo login: `demo@flock.dev` / `flock-demo-2026`. Every seeded user shares that password, which is public on purpose. The other users have `@example.com` emails.
 
 ### 9. Configuration
 
@@ -222,7 +224,7 @@ Dates are always UTC (ISO 8601). The frontend displays them in the browser's tim
 | `DB_USER`, `DB_PASSWORD` | yes | not blank |
 | `SERVER_PORT` | no, 8080 | number between 1 and 65535 |
 | `SESSION_COOKIE_SECURE` | no, `true` | `true` or `false` |
-| `APP_SEED_ENABLED` | no | |
+| `APP_SEED_ENABLED` | no, `false` | `true` or `false` |
 
 - `StartupConfigurationCheck` runs right after the configuration files load. Without it a missing `DB_URL` fails deep inside the database setup with `'url' must start with "jdbc"`, which names no variable, and only one problem shows per attempt.
 - Messages name the variable and never its value, since it may be a password or a URL with credentials.

@@ -29,6 +29,7 @@ class StartupConfigurationCheckTest {
     void acceptsValidOptionalSettings() {
         assertThat(problems(with("SERVER_PORT", "8080"))).isEmpty();
         assertThat(problems(with("SESSION_COOKIE_SECURE", "FALSE"))).isEmpty();
+        assertThat(problems(with("APP_SEED_ENABLED", "true"))).isEmpty();
     }
 
     @Test
@@ -60,6 +61,12 @@ class StartupConfigurationCheckTest {
     void rejectsASecureCookieFlagThatIsNotABoolean(String value) {
         assertThat(problems(with("SESSION_COOKIE_SECURE", value)))
                 .containsExactly("SESSION_COOKIE_SECURE must be true or false");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"yes", "on", ""})
+    void rejectsASeedFlagThatIsNotABoolean(String value) {
+        assertThat(problems(with("APP_SEED_ENABLED", value))).containsExactly("APP_SEED_ENABLED must be true or false");
     }
 
     @Test

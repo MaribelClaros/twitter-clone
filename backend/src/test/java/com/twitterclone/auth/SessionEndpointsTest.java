@@ -96,6 +96,15 @@ class SessionEndpointsTest {
     }
 
     @Test
+    void sessionOfADeletedUserIsNoLongerAuthenticated() {
+        MockHttpSession session = sessionOf(login("ana@example.com", PASSWORD, new MockHttpSession()));
+        jdbcTemplate.update("DELETE FROM users WHERE username = 'ana'");
+
+        assertThat(mvc.get().uri("/api/auth/me").with(fromClientIp(clientIp)).session(session))
+                .hasStatus(HttpStatus.UNAUTHORIZED);
+    }
+
+    @Test
     void loginIgnoresEmailCase() {
         assertThat(login("ANA@Example.com", PASSWORD, new MockHttpSession())).hasStatusOk();
     }

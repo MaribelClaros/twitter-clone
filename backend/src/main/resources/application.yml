@@ -24,3 +24,7 @@ server:
         same-site: lax
         # Secure by default. Only local development over plain HTTP turns it off
         secure: ${SESSION_COOKIE_SECURE:true}
+app:
+  seed:
+    # Off by default, so demo data never reaches a real database by accident
+    enabled: ${APP_SEED_ENABLED:false}

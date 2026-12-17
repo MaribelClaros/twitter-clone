@@ -55,9 +55,11 @@ public class StartupConfigurationCheck implements EnvironmentPostProcessor, Orde
             problems.add("SERVER_PORT must be a number between 1 and " + MAX_PORT);
         }
 
-        String secureCookie = settings.apply("SESSION_COOKIE_SECURE");
-        if (secureCookie != null && !secureCookie.equalsIgnoreCase("true") && !secureCookie.equalsIgnoreCase("false")) {
-            problems.add("SESSION_COOKIE_SECURE must be true or false");
+        for (String flag : List.of("SESSION_COOKIE_SECURE", "APP_SEED_ENABLED")) {
+            String value = settings.apply(flag);
+            if (value != null && !value.equalsIgnoreCase("true") && !value.equalsIgnoreCase("false")) {
+                problems.add(flag + " must be true or false");
+            }
         }
 
         return problems;
