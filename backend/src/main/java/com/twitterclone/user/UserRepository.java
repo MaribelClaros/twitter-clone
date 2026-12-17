@@ -13,4 +13,8 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     /** Case-insensitive, matching the unique index on lower(username). */
     @Query("select u.id from User u where lower(u.username) = lower(:username)")
     Optional<UUID> findIdByUsername(String username);
+
+    /** Case-insensitive, matching the unique index on lower(username). */
+    @Query("select u from User u where lower(u.username) = lower(:username)")
+    Optional<User> findByUsername(String username);
 }

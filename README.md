@@ -15,7 +15,7 @@ In development the Vite dev server takes the place of nginx and proxies `/api` t
 - Monorepo with `backend/` (Spring Boot), `frontend/` (Vite + React + TypeScript) and `e2e/` (Playwright).
 - Backend on Java 21 + Spring Boot, PostgreSQL, Flyway migrations.
 - Frontend and backend share the same origin. In development the Vite proxy forwards `/api` to the backend. In Docker an nginx serves the frontend build and proxies `/api`. The session cookie works without CORS.
-- Backend packaged by feature (`auth`, `user`, `tweet`, `follow`, `like`, `search`), each with controller, service and repository.
+- Backend packaged by feature (`auth`, `user`, `profile`, `tweet`, `follow`, `like`, `search`), each with controller, service and repository. `user` holds the account entity that every other feature uses, so the public profile lives in its own `profile` feature to keep features free of cycles.
 - Layer rules
   - Controllers only receive and return DTOs, never entities.
   - Business logic lives in services.
@@ -140,8 +140,8 @@ All routes under `/api`. Paginated lists return `{ "items": [...], "nextCursor":
 - `GET /auth/me` → 200 with the current user, 401 without a session
 
 **Users**
-- `GET /users/{username}` → profile with `followersCount`, `followingCount`, `tweetsCount`, `followedByMe`
-- `PATCH /users/me` `{ displayName, bio }` → 200
+- `GET /users/{username}` → profile with `followersCount`, `followingCount`, `tweetsCount`, `followedByMe`. Never includes the email. Username is case-insensitive. Unknown user → 404.
+- `PATCH /users/{username}` `{ displayName, bio }` → 200 with the profile. Same URL as reading it, so `me` is not a reserved username. Someone else's profile → 403. Fields left out keep their value and an empty `bio` clears it.
 - `GET /users/{username}/tweets?cursor=&size=` → the user's tweets newest first. Username is case-insensitive. Unknown user → 404.
 - `GET /users/{username}/followers?cursor=` and `GET /users/{username}/following?cursor=`
 - `PUT /users/{username}/follow` → 204, idempotent. Following yourself → 400. Unknown user → 404.

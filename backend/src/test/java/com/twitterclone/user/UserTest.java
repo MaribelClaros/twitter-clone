@@ -55,4 +55,30 @@ class UserTest {
                 .isThrownBy(() -> new User("ana@example.com", "ana", "Ana", null))
                 .withMessage("passwordHash must not be null");
     }
+
+    @Test
+    void changesDisplayNameStripped() {
+        User user = new User("ana@example.com", "ana", "Ana", "hash");
+
+        user.changeDisplayName("  Ana B  ");
+
+        assertThat(user.getDisplayName()).isEqualTo("Ana B");
+    }
+
+    @Test
+    void changesBioStripped() {
+        User user = new User("ana@example.com", "ana", "Ana", "hash");
+
+        user.changeBio("  hello  ");
+
+        assertThat(user.getBio()).isEqualTo("hello");
+    }
+
+    @Test
+    void rejectsChangingToNull() {
+        User user = new User("ana@example.com", "ana", "Ana", "hash");
+
+        assertThatNullPointerException().isThrownBy(() -> user.changeDisplayName(null));
+        assertThatNullPointerException().isThrownBy(() -> user.changeBio(null));
+    }
 }

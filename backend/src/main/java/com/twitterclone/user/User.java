@@ -21,6 +21,9 @@ public class User {
     /** Must match the users_display_name_length constraint in the database. */
     public static final int DISPLAY_NAME_MAX_LENGTH = 50;
 
+    /** Must match the users_bio_length constraint in the database. */
+    public static final int BIO_MAX_LENGTH = 160;
+
     @Id
     @UuidGenerator(style = UuidGenerator.Style.VERSION_7)
     private UUID id;
@@ -52,6 +55,15 @@ public class User {
         this.displayName = Objects.requireNonNull(displayName, "displayName must not be null")
                 .strip();
         this.passwordHash = Objects.requireNonNull(passwordHash, "passwordHash must not be null");
+    }
+
+    public void changeDisplayName(String displayName) {
+        this.displayName = Objects.requireNonNull(displayName, "displayName must not be null")
+                .strip();
+    }
+
+    public void changeBio(String bio) {
+        this.bio = Objects.requireNonNull(bio, "bio must not be null").strip();
     }
 
     public UUID getId() {
