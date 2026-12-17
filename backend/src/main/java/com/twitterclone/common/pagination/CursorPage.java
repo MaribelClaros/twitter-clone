@@ -22,4 +22,9 @@ public record CursorPage<T>(List<T> items, String nextCursor) {
         List<T> items = List.copyOf(rows.subList(0, size));
         return new CursorPage<>(items, cursorOf.apply(items.getLast()).encode());
     }
+
+    /** The same page with each item converted, for rows that carry data the response does not expose. */
+    public <R> CursorPage<R> map(Function<T, R> mapper) {
+        return new CursorPage<>(items.stream().map(mapper).toList(), nextCursor);
+    }
 }

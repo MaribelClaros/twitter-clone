@@ -37,4 +37,14 @@ class CursorPageTest {
         assertThat(page.items()).isEmpty();
         assertThat(page.nextCursor()).isNull();
     }
+
+    @Test
+    void mapConvertsTheItemsAndKeepsTheCursor() {
+        CursorPage<Cursor> page = CursorPage.of(ROWS, 2, row -> row);
+
+        CursorPage<UUID> mapped = page.map(Cursor::id);
+
+        assertThat(mapped.items()).containsExactly(ROWS.get(0).id(), ROWS.get(1).id());
+        assertThat(mapped.nextCursor()).isEqualTo(page.nextCursor());
+    }
 }

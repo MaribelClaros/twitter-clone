@@ -5,9 +5,13 @@ import static com.twitterclone.ClientIpTestSupport.uniqueClientIp;
 import static com.twitterclone.CsrfTestSupport.csrfToken;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.jayway.jsonpath.JsonPath;
 import com.twitterclone.TestcontainersConfiguration;
 import com.twitterclone.user.User;
 import com.twitterclone.user.UserRepository;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -50,6 +54,7 @@ class FollowEndpointsTest {
     void createUsersAndLogIn() {
         userRepository.save(new User("ana@example.com", "ana", "Ana", passwordEncoder.encode(PASSWORD)));
         userRepository.save(new User("bob@example.com", "bob", "Bob", passwordEncoder.encode(PASSWORD)));
+        userRepository.save(new User("carl@example.com", "carl", "Carl", passwordEncoder.encode(PASSWORD)));
         ana = logIn("ana@example.com");
     }
 
@@ -141,6 +146,90 @@ class FollowEndpointsTest {
         assertThat(anaFollowsBob()).isFalse();
     }
 
+    @Test
+    void listsFollowersNewestFollowFirstPageByPage() throws Exception {
+        insertFollow("bob", "ana", "2026-12-16T12:00:00Z");
+        insertFollow("carl", "ana", "2026-12-16T12:00:01Z");
+        insertFollow("ana", "bob", "2026-12-16T12:00:02Z");
+
+        MvcTestResult first = list(ana, "/api/users/ana/followers?size=1");
+        assertThat(first).hasStatusOk();
+        assertThat(first)
+                .bodyJson()
+                .extractingPath("$.items[*].username")
+                .asArray()
+                .containsExactly("carl");
+
+        String nextCursor = JsonPath.read(first.getResponse().getContentAsString(), "$.nextCursor");
+        MvcTestResult second = list(ana, "/api/users/ana/followers?size=1&cursor=" + nextCursor);
+        assertThat(second).hasStatusOk();
+        assertThat(second)
+                .bodyJson()
+                .extractingPath("$.items[*].username")
+                .asArray()
+                .containsExactly("bob");
+        assertThat(second).bodyJson().extractingPath("$.nextCursor").isNull();
+    }
+
+    @Test
+    void listsFollowingNewestFollowFirst() {
+        insertFollow("bob", "ana", "2026-12-16T12:00:00Z");
+        insertFollow("bob", "carl", "2026-12-16T12:00:01Z");
+        insertFollow("ana", "bob", "2026-12-16T12:00:02Z");
+
+        assertThat(list(ana, "/api/users/BOB/following"))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$.items[*].username")
+                .asArray()
+                .containsExactly("carl", "ana");
+    }
+
+    @Test
+    void listItemsHaveThePublicProfileAndWhetherIFollowThemButNoIdOrEmail() {
+        insertFollow("bob", "carl", "2026-12-16T12:00:00Z");
+        insertFollow("ana", "bob", "2026-12-16T12:00:01Z");
+
+        MvcTestResult result = list(ana, "/api/users/carl/followers");
+
+        assertThat(result).hasStatusOk();
+        assertThat(result)
+                .bodyJson()
+                .extractingPath("$.items[0]")
+                .isEqualTo(Map.of("username", "bob", "displayName", "Bob", "bio", "", "followedByMe", true));
+    }
+
+    @Test
+    void listingFollowsOfAnUnknownUserReturnsNotFound() {
+        MvcTestResult followers = list(ana, "/api/users/ghost/followers");
+        MvcTestResult following = list(ana, "/api/users/ghost/following");
+
+        assertThat(followers).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(followers).bodyJson().extractingPath("$.detail").isEqualTo("User not found.");
+        assertThat(following).hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void listingRejectsInvalidCursorAndPageSize() {
+        MvcTestResult cursor = list(ana, "/api/users/ana/followers?cursor=not-a-cursor");
+        MvcTestResult size = list(ana, "/api/users/ana/following?size=51");
+
+        assertThat(cursor).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(cursor).bodyJson().extractingPath("$.errors[0].field").isEqualTo("cursor");
+        assertThat(size).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(size).bodyJson().extractingPath("$.errors[0].field").isEqualTo("size");
+    }
+
+    @Test
+    void listingRequiresASession() {
+        MvcTestResult result = mvc.get()
+                .uri("/api/users/ana/followers")
+                .with(fromClientIp(clientIp))
+                .exchange();
+
+        assertThat(result).hasStatus(HttpStatus.UNAUTHORIZED);
+    }
+
     private boolean anaFollowsBob() {
         return Boolean.TRUE.equals(jdbcTemplate.queryForObject("""
                 SELECT EXISTS (
@@ -149,6 +238,19 @@ class FollowEndpointsTest {
                     JOIN users followee ON followee.id = f.followee_id
                     WHERE follower.username = 'ana' AND followee.username = 'bob')
                 """, Boolean.class));
+    }
+
+    private void insertFollow(String follower, String followee, String at) {
+        jdbcTemplate.update("""
+                INSERT INTO follows (follower_id, followee_id, created_at)
+                SELECT follower.id, followee.id, ?
+                FROM users follower, users followee
+                WHERE follower.username = ? AND followee.username = ?
+                """, Timestamp.from(Instant.parse(at)), follower, followee);
+    }
+
+    private MvcTestResult list(MockHttpSession session, String uri) {
+        return mvc.get().uri(uri).with(fromClientIp(clientIp)).session(session).exchange();
     }
 
     private MockHttpSession logIn(String email) {
