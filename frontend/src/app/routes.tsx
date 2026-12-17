@@ -2,7 +2,10 @@ import { Navigate, type RouteObject } from 'react-router'
 import { LoginPage } from '../features/auth/LoginPage'
 import { RegisterPage } from '../features/auth/RegisterPage'
 import { RequireAuth, RequireGuest } from '../features/auth/RouteGuards'
-import { HomePage } from './HomePage'
+import { AppLayout } from '../features/layout/AppLayout'
+import { TimelinePage } from '../features/timeline/TimelinePage'
+import { EditProfilePage } from '../features/users/EditProfilePage'
+import { ProfilePage } from '../features/users/ProfilePage'
 
 export const routes: RouteObject[] = [
   {
@@ -14,7 +17,16 @@ export const routes: RouteObject[] = [
   },
   {
     element: <RequireAuth />,
-    children: [{ path: '/', element: <HomePage /> }],
+    children: [
+      {
+        element: <AppLayout />,
+        children: [
+          { path: '/', element: <TimelinePage /> },
+          { path: '/u/:username', element: <ProfilePage /> },
+          { path: '/settings/profile', element: <EditProfilePage /> },
+        ],
+      },
+    ],
   },
   { path: '*', element: <Navigate to="/" replace /> },
 ]

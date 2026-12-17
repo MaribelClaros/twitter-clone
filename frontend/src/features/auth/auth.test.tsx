@@ -147,7 +147,9 @@ describe('session', () => {
     )
     const { router } = renderApp('/')
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Log out' }))
+    // The sidebar and the bottom bar both have one, and CSS shows only one of them
+    const [logoutButton] = await screen.findAllByRole('button', { name: 'Log out' })
+    await userEvent.click(logoutButton!)
 
     expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/login')

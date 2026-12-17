@@ -11,7 +11,7 @@ export const ana = {
   bio: '',
 }
 
-/** The backend as the tests see it: no session, and a CSRF endpoint that sets the cookie like Spring does. */
+/** The backend as the tests see it: no session, an empty timeline and a CSRF endpoint that sets the cookie like Spring. */
 export const server = setupServer(
   http.get('/api/auth/me', () =>
     HttpResponse.json({ detail: 'Authentication is required.' }, { status: 401 }),
@@ -20,6 +20,7 @@ export const server = setupServer(
     document.cookie = `XSRF-TOKEN=${CSRF_TOKEN}; path=/`
     return new HttpResponse(null, { status: 204 })
   }),
+  http.get('/api/timeline', () => HttpResponse.json({ items: [], nextCursor: null })),
 )
 
 /** Makes GET /auth/me answer with the user, as if a session existed. */

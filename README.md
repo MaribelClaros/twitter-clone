@@ -198,6 +198,20 @@ Dates are always UTC (ISO 8601). The frontend displays them in the browser's tim
   - `/settings/profile`
 - Protected routes through a wrapper that queries `/auth/me`.
 - Optimistic updates for like and follow, with rollback on error.
+  - A like shows at once. If the request fails the tweet goes back to how it was, and when it succeeds the server's count replaces the guessed one, since others may have liked it meanwhile.
+  - Every list of tweets is cached under the `['tweets']` prefix, so one update reaches the timeline and the profiles that show the same tweet.
+- Timeline with `useInfiniteQuery` over the backend cursor. The next page loads when the end of the list is about to scroll into view, and a "Load more" button does the same for keyboards and screen readers.
+- Composer
+  - Counts characters like the backend, in code points after trimming, so an emoji is one character.
+  - The counter turns amber close to the limit and red over it. Post stays disabled when empty, blank or over 280.
+  - The new tweet goes to the top of the timeline from the response, without loading the timeline again. On error the text stays and the reason shows.
+- Tweet text is rendered as text, never as HTML, so a tweet cannot inject markup. Line breaks are kept and long words wrap.
+- Dates arrive in UTC and show as a short age ("5m", "3h", "6d", then the date), with the full local date in the tooltip.
+- Avatar placeholder: the initials of the display name on a color derived from the username, so it is always the same for the same user.
+- Profile at `/u/:username` with the bio, join date, counts and the user's tweets. Usernames are case-insensitive, so the cache keys use them in lowercase and `/u/Ana` and `/u/ana` share one entry. Your own profile shows "Edit profile" instead of the follow button.
+- Follow is optimistic on the profile, with rollback on error. The backend answers 204 without counts, so the profile is loaded again when the request ends, together with your own profile and the timeline, which gains or loses that user's tweets.
+- Editing the profile at `/settings/profile` validates display name and bio with the backend rules, shows how many bio characters are left, and on success updates the current user, the profile and the tweets that show the old display name.
+- Author names in tweets link to the profile. The avatar is a second link to the same place, hidden from keyboards and screen readers so they do not hear it twice.
 - Mobile-first layout
   - mobile (< 640px) with a bottom navigation bar
   - tablet (640 to 1024px) with an icon sidebar
@@ -209,7 +223,7 @@ Dates are always UTC (ISO 8601). The frontend displays them in the browser's tim
 - **Backend integration** (`@SpringBootTest` + MockMvc + Testcontainers with real PostgreSQL). Every endpoint with its happy path and its errors (401, 403, 404, 409, 400). Timeline ordering, cursor with `created_at` ties, own tweets included, non-followed users excluded.
 - **Coverage** with JaCoCo in `mvn verify`, so CI enforces it too. The build fails below 85% of lines or of branches. Only the class with `main` is excluded, since it only starts Spring. Today it is around 99% of lines and 97% of branches. The report is in `backend/target/site/jacoco/index.html`.
 - **E2E** (Playwright, in `e2e/`) against the running stack. Register, logout, login with the new user, protected route without a session.
-- **Frontend** (Vitest + React Testing Library + MSW). The whole app is rendered with its real routes and query client, and MSW plays the backend. Any request without a handler fails the test. Covered so far: the HTTP client (CSRF, errors), login, register, logout, route guards and an ended session. Still to come: create tweet (counter, button disabled over 280, tweet shows up in the timeline), follow and unfollow.
+- **Frontend** (Vitest + React Testing Library + MSW). The whole app is rendered with its real routes and query client, and MSW plays the backend. Any request without a handler fails the test. Covered so far: the HTTP client (CSRF, errors), login, register, logout, route guards, an ended session, the timeline pages, the composer (counter with emojis, button disabled when blank or over 280, new tweet first, error keeps the text) likes (optimistic, server count, rollback), the profile (own and others', unknown user, case-insensitive URL), follow and unfollow (optimistic, server counts, rollback) and profile editing (limits, server field errors, updated sidebar). Still to come: followers and following lists and search.
 
 ### 8. Seed
 

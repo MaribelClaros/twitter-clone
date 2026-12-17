@@ -1,0 +1,35 @@
+import { api } from '../../api/client'
+import type { CursorPage } from '../../api/pagination'
+
+export const TWEET_MAX_LENGTH = 280
+
+export type Tweet = {
+  id: string
+  content: string
+  createdAt: string
+  author: { username: string; displayName: string }
+  likeCount: number
+  likedByMe: boolean
+}
+
+export type LikeStatus = Pick<Tweet, 'likeCount' | 'likedByMe'>
+
+export function fetchTimeline(cursor: string | null): Promise<CursorPage<Tweet>> {
+  return api<CursorPage<Tweet>>(`/timeline${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`)
+}
+
+export function createTweet(content: string): Promise<Tweet> {
+  return api<Tweet>('/tweets', { method: 'POST', body: { content } })
+}
+
+/** Likes or unlikes. Both are idempotent, and the answer has the real count to correct an optimistic one. */
+export function setLiked(tweetId: string, liked: boolean): Promise<LikeStatus> {
+  return api<LikeStatus>(`/tweets/${encodeURIComponent(tweetId)}/like`, {
+    method: liked ? 'PUT' : 'DELETE',
+  })
+}
+
+/** Length as the backend counts it: Unicode code points, so an emoji is one character. */
+export function tweetLength(content: string): number {
+  return [...content.trim()].length
+}

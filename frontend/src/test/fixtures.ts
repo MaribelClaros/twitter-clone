@@ -1,0 +1,33 @@
+import type { Tweet } from '../features/tweets/api'
+import type { Profile } from '../features/users/api'
+
+let sequence = 0
+
+/** A tweet with sensible defaults. Each call gets a new id and an older date, so lists come out newest first. */
+export function makeTweet(overrides: Partial<Tweet> = {}): Tweet {
+  sequence += 1
+  return {
+    id: `0193d2a0-0000-7000-8000-${String(sequence).padStart(12, '0')}`,
+    content: `Tweet ${sequence}`,
+    createdAt: new Date(Date.now() - sequence * 60_000).toISOString(),
+    author: { username: 'bob', displayName: 'Bob' },
+    likeCount: 0,
+    likedByMe: false,
+    ...overrides,
+  }
+}
+
+/** A profile with sensible defaults. */
+export function makeProfile(overrides: Partial<Profile> = {}): Profile {
+  return {
+    username: 'bob',
+    displayName: 'Bob',
+    bio: '',
+    createdAt: '2026-03-01T12:00:00Z',
+    followersCount: 0,
+    followingCount: 0,
+    tweetsCount: 0,
+    followedByMe: false,
+    ...overrides,
+  }
+}

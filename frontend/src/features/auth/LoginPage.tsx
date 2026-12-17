@@ -7,7 +7,7 @@ import { FormAlert } from '../../components/ui/FormAlert'
 import { TextField } from '../../components/ui/TextField'
 import { AuthLayout } from './AuthLayout'
 import { loginSchema, type LoginForm } from './schemas'
-import { showServerErrors } from './serverErrors'
+import { showServerErrors } from '../../components/forms/serverErrors'
 import { useLogin } from './session'
 
 export function LoginPage() {
