@@ -4,7 +4,8 @@ import com.twitterclone.user.User;
 import java.time.Instant;
 import java.util.UUID;
 
-public record TweetResponse(UUID id, String content, Instant createdAt, Author author) {
+public record TweetResponse(
+        UUID id, String content, Instant createdAt, Author author, long likeCount, boolean likedByMe) {
 
     public record Author(String username, String displayName) {
 
@@ -13,8 +14,9 @@ public record TweetResponse(UUID id, String content, Instant createdAt, Author a
         }
     }
 
-    static TweetResponse from(Tweet tweet) {
+    /** A tweet that was just created, so nobody has liked it yet. */
+    static TweetResponse ofNew(Tweet tweet) {
         return new TweetResponse(
-                tweet.getId(), tweet.getContent(), tweet.getCreatedAt(), Author.from(tweet.getAuthor()));
+                tweet.getId(), tweet.getContent(), tweet.getCreatedAt(), Author.from(tweet.getAuthor()), 0, false);
     }
 }

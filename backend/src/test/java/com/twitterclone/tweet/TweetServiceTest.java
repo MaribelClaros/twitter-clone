@@ -86,7 +86,7 @@ class TweetServiceTest {
     void listingFailsWhenTheUserDoesNotExist() {
         when(userRepository.findIdByUsername("ghost")).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> tweetService.listByAuthor("ghost", null, 20))
+        assertThatThrownBy(() -> tweetService.listByAuthor(AUTHOR_ID, "ghost", null, 20))
                 .isInstanceOf(NotFoundException.class)
                 .hasMessage("User not found.");
         verifyNoInteractions(tweetQueryRepository);
@@ -95,9 +95,10 @@ class TweetServiceTest {
     @Test
     void listingFetchesOneExtraRowToKnowIfThereIsANextPage() {
         when(userRepository.findIdByUsername("ana")).thenReturn(Optional.of(AUTHOR_ID));
-        when(tweetQueryRepository.findByAuthor(AUTHOR_ID, null, 21)).thenReturn(List.of());
+        when(tweetQueryRepository.findByAuthor(AUTHOR_ID, AUTHOR_ID, null, 21)).thenReturn(List.of());
 
-        assertThat(tweetService.listByAuthor("ana", null, 20).items()).isEmpty();
+        assertThat(tweetService.listByAuthor(AUTHOR_ID, "ana", null, 20).items())
+                .isEmpty();
     }
 
     @Test

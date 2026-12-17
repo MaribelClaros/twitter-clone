@@ -33,15 +33,15 @@ class TweetService {
                 .orElseThrow(() -> new InsufficientAuthenticationException("The session's user no longer exists"));
         // Flushing runs the insert now, so the creation time set by the database is available for the response
         Tweet tweet = tweetRepository.saveAndFlush(new Tweet(author, request.content()));
-        return TweetResponse.from(tweet);
+        return TweetResponse.ofNew(tweet);
     }
 
-    /** The user's tweets, newest first. The cursor is null for the first page. */
+    /** The user's tweets, newest first, with the like state for the viewer. The cursor is null for the first page. */
     @Transactional(readOnly = true)
-    CursorPage<TweetResponse> listByAuthor(String username, Cursor after, int size) {
+    CursorPage<TweetResponse> listByAuthor(UUID viewerId, String username, Cursor after, int size) {
         UUID authorId =
                 userRepository.findIdByUsername(username).orElseThrow(() -> new NotFoundException("User not found."));
-        List<TweetResponse> rows = tweetQueryRepository.findByAuthor(authorId, after, size + 1);
+        List<TweetResponse> rows = tweetQueryRepository.findByAuthor(authorId, viewerId, after, size + 1);
         return CursorPage.of(rows, size, TweetService::cursorOf);
     }
 

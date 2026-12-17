@@ -79,6 +79,8 @@ class TweetEndpointsTest {
         assertThat(result).bodyJson().extractingPath("$.author.username").isEqualTo("ana");
         assertThat(result).bodyJson().extractingPath("$.author.displayName").isEqualTo("Ana");
         assertThat(result).bodyJson().doesNotHavePath("$.author.email");
+        assertThat(result).bodyJson().extractingPath("$.likeCount").isEqualTo(0);
+        assertThat(result).bodyJson().extractingPath("$.likedByMe").isEqualTo(false);
 
         Tweet stored = tweetRepository.findAll().getFirst();
         assertThat(result)

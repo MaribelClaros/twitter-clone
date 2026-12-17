@@ -43,10 +43,11 @@ class TweetController {
 
     @GetMapping("/users/{username}/tweets")
     CursorPage<TweetResponse> listByAuthor(
+            @AuthenticationPrincipal AuthenticatedUser user,
             @PathVariable String username,
             @RequestParam(required = false) String cursor,
             @RequestParam(defaultValue = CursorPage.DEFAULT_SIZE) @Min(1) @Max(CursorPage.MAX_SIZE) int size) {
-        return tweetService.listByAuthor(username, decode(cursor), size);
+        return tweetService.listByAuthor(user.id(), username, decode(cursor), size);
     }
 
     @GetMapping("/timeline")

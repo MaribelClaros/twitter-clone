@@ -43,7 +43,7 @@ class TweetQueryRepositoryTest {
         insertTweet(bob, "not ana's", NOON.plusSeconds(1));
         insertTweet(ana, "second", NOON.plusSeconds(2));
 
-        List<TweetResponse> tweets = repository.findByAuthor(ana, null, 10);
+        List<TweetResponse> tweets = repository.findByAuthor(ana, ana, null, 10);
 
         assertThat(tweets).extracting(TweetResponse::content).containsExactly("second", "first");
         assertThat(tweets.getFirst().author()).isEqualTo(new TweetResponse.Author("ana", "Ana"));
@@ -57,7 +57,7 @@ class TweetQueryRepositoryTest {
         insertTweet(ana, lower, "lower id", NOON);
         insertTweet(ana, higher, "higher id", NOON);
 
-        assertThat(repository.findByAuthor(ana, null, 10))
+        assertThat(repository.findByAuthor(ana, ana, null, 10))
                 .extracting(TweetResponse::content)
                 .containsExactly("higher id", "lower id");
     }
@@ -71,7 +71,7 @@ class TweetQueryRepositoryTest {
         insertTweet(ana, lower, "tie, lower id", NOON);
         insertTweet(ana, "oldest", NOON.minusSeconds(1));
 
-        List<TweetResponse> page = repository.findByAuthor(ana, new Cursor(NOON, higher), 10);
+        List<TweetResponse> page = repository.findByAuthor(ana, ana, new Cursor(NOON, higher), 10);
 
         assertThat(page).extracting(TweetResponse::content).containsExactly("tie, lower id", "oldest");
     }
@@ -82,7 +82,7 @@ class TweetQueryRepositoryTest {
             insertTweet(ana, "tweet " + i, NOON.plusSeconds(i));
         }
 
-        assertThat(repository.findByAuthor(ana, null, 2))
+        assertThat(repository.findByAuthor(ana, ana, null, 2))
                 .extracting(TweetResponse::content)
                 .containsExactly("tweet 2", "tweet 1");
     }
@@ -149,6 +149,37 @@ class TweetQueryRepositoryTest {
                 .containsExactly("tie, lower id", "oldest");
     }
 
+    @Test
+    void profileHasTheLikeCountAndWhetherTheViewerLikedEachTweet() {
+        UUID liked = insertTweet(ana, "liked by bob and ana", NOON.plusSeconds(1));
+        UUID notLiked = insertTweet(ana, "liked by nobody", NOON);
+        like(bob, liked);
+        like(ana, liked);
+
+        List<TweetResponse> seenByBob = repository.findByAuthor(ana, bob, null, 10);
+
+        assertThat(seenByBob).extracting(TweetResponse::id).containsExactly(liked, notLiked);
+        assertThat(seenByBob).extracting(TweetResponse::likeCount).containsExactly(2L, 0L);
+        assertThat(seenByBob).extracting(TweetResponse::likedByMe).containsExactly(true, false);
+    }
+
+    @Test
+    void timelineHasTheLikeStateForTheUser() {
+        follow(ana, bob);
+        UUID tweet = insertTweet(bob, "bob", NOON);
+        like(bob, tweet);
+
+        TweetResponse seenByAna = repository.findTimeline(ana, null, 10).getFirst();
+
+        assertThat(seenByAna.likeCount()).isOne();
+        assertThat(seenByAna.likedByMe()).isFalse();
+    }
+
+    private void like(UUID user, UUID tweet) {
+        jdbc.update(
+                "INSERT INTO likes (user_id, tweet_id) VALUES (:user, :tweet)", Map.of("user", user, "tweet", tweet));
+    }
+
     private void follow(UUID follower, UUID followee) {
         jdbc.update(
                 "INSERT INTO follows (follower_id, followee_id) VALUES (:follower, :followee)",
@@ -163,8 +194,10 @@ class TweetQueryRepositoryTest {
                 """, Map.of("email", username + "@example.com", "username", username), UUID.class);
     }
 
-    private void insertTweet(UUID author, String content, Instant createdAt) {
-        insertTweet(author, UUID.randomUUID(), content, createdAt);
+    private UUID insertTweet(UUID author, String content, Instant createdAt) {
+        UUID id = UUID.randomUUID();
+        insertTweet(author, id, content, createdAt);
+        return id;
     }
 
     private void insertTweet(UUID author, UUID id, String content, Instant createdAt) {

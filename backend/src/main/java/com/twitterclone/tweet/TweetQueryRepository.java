@@ -13,13 +13,14 @@ import org.springframework.stereotype.Repository;
 
 /**
  * List reads projected straight to DTOs in a single query, without loading entities. Every list is ordered newest
- * first by creation time and id, and continues after a cursor when there is one.
+ * first by creation time and id, and continues after a cursor when there is one. The queries are composed with %s,
+ * always filled with constants of this class and never with request input, which is bound as parameters.
  */
 @Repository
 public class TweetQueryRepository {
 
     // Row comparison matches the index order (author_id, created_at DESC, id DESC), so PostgreSQL seeks straight to the
-    // cursor instead of skipping rows like OFFSET would. The %s in each query is replaced only by this constant.
+    // cursor instead of skipping rows like OFFSET would
     private static final String AFTER_CURSOR = "AND (t.created_at, t.id) < (:createdAt, :id)";
 
     private static final String BY_AUTHOR = """
@@ -55,33 +56,46 @@ public class TweetQueryRepository {
             LIMIT :limit
             """;
 
+    // Wraps a page of tweets with their like state. Counting outside the page query guarantees it runs once per
+    // returned tweet, never for the rows the page query discards.
+    private static final String WITH_LIKES = """
+            SELECT page.id, page.content, page.created_at, page.username, page.display_name,
+                   (SELECT count(*) FROM likes l WHERE l.tweet_id = page.id) AS like_count,
+                   EXISTS (SELECT 1 FROM likes l WHERE l.tweet_id = page.id AND l.user_id = :viewerId) AS liked_by_me
+            FROM (%s) page
+            ORDER BY page.created_at DESC, page.id DESC
+            """;
+
     private final JdbcClient jdbc;
 
     public TweetQueryRepository(JdbcClient jdbc) {
         this.jdbc = jdbc;
     }
 
-    /** Up to {@code limit} tweets of the author. */
-    public List<TweetResponse> findByAuthor(UUID authorId, Cursor after, int limit) {
-        return query(BY_AUTHOR, after, limit)
+    /** Up to {@code limit} tweets of the author, with the like state for the viewer. */
+    public List<TweetResponse> findByAuthor(UUID authorId, UUID viewerId, Cursor after, int limit) {
+        return query(BY_AUTHOR, viewerId, after, limit)
                 .param("authorId", authorId)
                 .query(TweetQueryRepository::toResponse)
                 .list();
     }
 
-    /** Up to {@code limit} tweets of the user and of the users they follow. */
+    /** Up to {@code limit} tweets of the user and of the users they follow, with the like state for the user. */
     public List<TweetResponse> findTimeline(UUID userId, Cursor after, int limit) {
-        return query(TIMELINE, after, limit)
+        return query(TIMELINE, userId, after, limit)
                 .param("userId", userId)
                 .query(TweetQueryRepository::toResponse)
                 .list();
     }
 
-    private StatementSpec query(String sql, Cursor after, int limit) {
+    private StatementSpec query(String pageQuery, UUID viewerId, Cursor after, int limit) {
         if (after == null) {
-            return jdbc.sql(sql.formatted("")).param("limit", limit);
+            return jdbc.sql(WITH_LIKES.formatted(pageQuery.formatted("")))
+                    .param("viewerId", viewerId)
+                    .param("limit", limit);
         }
-        return jdbc.sql(sql.formatted(AFTER_CURSOR))
+        return jdbc.sql(WITH_LIKES.formatted(pageQuery.formatted(AFTER_CURSOR)))
+                .param("viewerId", viewerId)
                 .param("createdAt", after.createdAt().atOffset(ZoneOffset.UTC))
                 .param("id", after.id())
                 .param("limit", limit);
@@ -92,6 +106,8 @@ public class TweetQueryRepository {
                 rs.getObject("id", UUID.class),
                 rs.getString("content"),
                 rs.getObject("created_at", OffsetDateTime.class).toInstant(),
-                new TweetResponse.Author(rs.getString("username"), rs.getString("display_name")));
+                new TweetResponse.Author(rs.getString("username"), rs.getString("display_name")),
+                rs.getLong("like_count"),
+                rs.getBoolean("liked_by_me"));
     }
 }
