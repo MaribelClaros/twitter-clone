@@ -1,0 +1,10 @@
+@import 'tailwindcss';
+
+/* The design is light only, so the page must not inherit a dark canvas from the browser */
+:root {
+  color-scheme: light;
+}
+
+body {
+  @apply bg-white text-slate-900 antialiased;
+}

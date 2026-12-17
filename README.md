@@ -179,8 +179,16 @@ Dates are always UTC (ISO 8601). The frontend displays them in the browser's tim
 
 - Vite + React + TypeScript, React Router, TanStack Query (`useInfiniteQuery` for the timeline), Tailwind.
 - Forms with react-hook-form + zod, using the same rules as the backend (280 code points, username regex).
-- A single HTTP client (`api/client.ts`) with `credentials: "include"`, the CSRF header and 401 handling (redirect to login).
-- Organized by feature (`features/auth`, `features/tweets`, `features/users`, `features/timeline`) and `components/ui` for generic pieces.
+- A single HTTP client (`api/client.ts`)
+  - `credentials: "same-origin"`, so the session cookie never goes to another site.
+  - Adds the CSRF token from the `XSRF-TOKEN` cookie to every request that changes state. On a first visit there is no cookie yet, so it asks `GET /api/auth/csrf` first.
+  - Turns error responses into an `ApiError` with the ProblemDetail `detail` and field errors. Forms show field errors under their field and the rest as a form alert.
+- Session state is the `['auth', 'me']` query, `null` without a session.
+  - Login, register and logout replace it and drop every other cached query, so nothing from one user is shown to the next.
+  - A 401 from any request means the session ended, so the query client clears it and the route guard sends the user to login.
+- Route guards: `RequireAuth` sends a visitor to login and keeps where they were going. `RequireGuest` sends a signed-in user away from login and register, back to that page or home. Only paths inside the app are accepted, never `//host` or `/\host`, so a crafted link cannot redirect to another site.
+- Organized by feature (`features/auth`, `features/tweets`, `features/users`, `features/timeline`), `components/ui` for generic pieces and `app` for routes and providers.
+- Prettier for formatting and oxlint for linting. CI (`.github/workflows/frontend.yml`) runs format check, lint, tests and the build, which type checks.
 - Routes
   - `/login`, `/register`
   - `/` timeline with the composer on top
@@ -201,7 +209,7 @@ Dates are always UTC (ISO 8601). The frontend displays them in the browser's tim
 - **Backend integration** (`@SpringBootTest` + MockMvc + Testcontainers with real PostgreSQL). Every endpoint with its happy path and its errors (401, 403, 404, 409, 400). Timeline ordering, cursor with `created_at` ties, own tweets included, non-followed users excluded.
 - **Coverage** with JaCoCo in `mvn verify`, so CI enforces it too. The build fails below 85% of lines or of branches. Only the class with `main` is excluded, since it only starts Spring. Today it is around 99% of lines and 97% of branches. The report is in `backend/target/site/jacoco/index.html`.
 - **E2E** (Playwright, in `e2e/`) against the running stack. Register, logout, login with the new user, protected route without a session.
-- **Frontend** (Vitest + React Testing Library + MSW). Login flow, create tweet (counter, button disabled over 280, tweet shows up in the timeline), follow and unfollow.
+- **Frontend** (Vitest + React Testing Library + MSW). The whole app is rendered with its real routes and query client, and MSW plays the backend. Any request without a handler fails the test. Covered so far: the HTTP client (CSRF, errors), login, register, logout, route guards and an ended session. Still to come: create tweet (counter, button disabled over 280, tweet shows up in the timeline), follow and unfollow.
 
 ### 8. Seed
 
@@ -228,7 +236,7 @@ Dates are always UTC (ISO 8601). The frontend displays them in the browser's tim
 
 - `StartupConfigurationCheck` runs right after the configuration files load. Without it a missing `DB_URL` fails deep inside the database setup with `'url' must start with "jdbc"`, which names no variable, and only one problem shows per attempt.
 - Messages name the variable and never its value, since it may be a password or a URL with credentials.
-- Tests get the database from Testcontainers. `src/test/resources/application.properties` only holds placeholder values so the check passes without a `.env`, as in CI.
+- Tests get the database from Testcontainers. `src/test/resources/application.properties` holds placeholder values so the check passes without a `.env`, as in CI. It also caps each test context's connection pool at 2. Spring keeps every test context alive with its own pool, and with the default of 10 connections the suite's 11 contexts exceeded PostgreSQL's limit of 100.
 
 ### 10. Bonus
 
