@@ -6,6 +6,11 @@ import java.util.function.Function;
 /** A page of a list paginated by cursor. {@code nextCursor} is null on the last page. */
 public record CursorPage<T>(List<T> items, String nextCursor) {
 
+    /** Page size when the client does not ask for one. A string because annotation defaults must be constants. */
+    public static final String DEFAULT_SIZE = "20";
+
+    public static final int MAX_SIZE = 50;
+
     /**
      * Builds the page from up to {@code size + 1} rows. The extra row is only fetched to know whether there is a next
      * page and is not returned.

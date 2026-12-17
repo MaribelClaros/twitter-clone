@@ -45,7 +45,19 @@ class TweetController {
     CursorPage<TweetResponse> listByAuthor(
             @PathVariable String username,
             @RequestParam(required = false) String cursor,
-            @RequestParam(defaultValue = "20") @Min(1) @Max(50) int size) {
-        return tweetService.listByAuthor(username, cursor == null ? null : Cursor.decode(cursor), size);
+            @RequestParam(defaultValue = CursorPage.DEFAULT_SIZE) @Min(1) @Max(CursorPage.MAX_SIZE) int size) {
+        return tweetService.listByAuthor(username, decode(cursor), size);
+    }
+
+    @GetMapping("/timeline")
+    CursorPage<TweetResponse> timeline(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @RequestParam(required = false) String cursor,
+            @RequestParam(defaultValue = CursorPage.DEFAULT_SIZE) @Min(1) @Max(CursorPage.MAX_SIZE) int size) {
+        return tweetService.timeline(user.id(), decode(cursor), size);
+    }
+
+    private static Cursor decode(String cursor) {
+        return cursor == null ? null : Cursor.decode(cursor);
     }
 }

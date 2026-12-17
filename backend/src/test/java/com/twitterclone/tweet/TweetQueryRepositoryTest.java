@@ -87,6 +87,74 @@ class TweetQueryRepositoryTest {
                 .containsExactly("tweet 2", "tweet 1");
     }
 
+    @Test
+    void timelineHasOwnAndFollowedTweetsOnlyNewestFirst() {
+        UUID carl = insertUser("carl");
+        follow(ana, bob);
+        insertTweet(ana, "ana 1", NOON);
+        insertTweet(bob, "bob 1", NOON.plusSeconds(1));
+        insertTweet(carl, "carl, not followed", NOON.plusSeconds(2));
+        insertTweet(ana, "ana 2", NOON.plusSeconds(3));
+
+        assertThat(repository.findTimeline(ana, null, 10))
+                .extracting(TweetResponse::content)
+                .containsExactly("ana 2", "bob 1", "ana 1");
+    }
+
+    @Test
+    void timelineOfSomeoneWhoFollowsNobodyHasTheirOwnTweets() {
+        insertTweet(ana, "ana", NOON);
+        insertTweet(bob, "bob", NOON.plusSeconds(1));
+
+        assertThat(repository.findTimeline(ana, null, 10))
+                .extracting(TweetResponse::content)
+                .containsExactly("ana");
+    }
+
+    @Test
+    void timelineFollowingIsOneWay() {
+        follow(bob, ana);
+        insertTweet(bob, "bob", NOON);
+
+        assertThat(repository.findTimeline(ana, null, 10)).isEmpty();
+    }
+
+    // Each author contributes at most a page of their newest tweets, so the merge must still pick the overall newest
+    @Test
+    void timelineMergesAuthorsByTimeWhenOneAuthorHasManyNewerTweets() {
+        follow(ana, bob);
+        insertTweet(ana, "ana old", NOON);
+        for (int i = 1; i <= 3; i++) {
+            insertTweet(bob, "bob " + i, NOON.plusSeconds(i));
+        }
+        insertTweet(ana, "ana new", NOON.plusSeconds(10));
+
+        assertThat(repository.findTimeline(ana, null, 3))
+                .extracting(TweetResponse::content)
+                .containsExactly("ana new", "bob 3", "bob 2");
+    }
+
+    @Test
+    void timelineContinuesAfterTheCursorAcrossAuthorsAndTies() {
+        follow(ana, bob);
+        UUID lower = UUID.fromString("01a28100-0000-7000-8000-000000000001");
+        UUID higher = UUID.fromString("01a28100-0000-7000-8000-000000000002");
+        insertTweet(bob, "newest", NOON.plusSeconds(1));
+        insertTweet(ana, higher, "tie, higher id", NOON);
+        insertTweet(bob, lower, "tie, lower id", NOON);
+        insertTweet(ana, "oldest", NOON.minusSeconds(1));
+
+        assertThat(repository.findTimeline(ana, new Cursor(NOON, higher), 10))
+                .extracting(TweetResponse::content)
+                .containsExactly("tie, lower id", "oldest");
+    }
+
+    private void follow(UUID follower, UUID followee) {
+        jdbc.update(
+                "INSERT INTO follows (follower_id, followee_id) VALUES (:follower, :followee)",
+                Map.of("follower", follower, "followee", followee));
+    }
+
     private UUID insertUser(String username) {
         return jdbc.queryForObject("""
                 INSERT INTO users (email, username, display_name, password_hash)

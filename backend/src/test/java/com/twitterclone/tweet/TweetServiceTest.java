@@ -100,6 +100,13 @@ class TweetServiceTest {
         assertThat(tweetService.listByAuthor("ana", null, 20).items()).isEmpty();
     }
 
+    @Test
+    void timelineFetchesOneExtraRowToKnowIfThereIsANextPage() {
+        when(tweetQueryRepository.findTimeline(AUTHOR_ID, null, 21)).thenReturn(List.of());
+
+        assertThat(tweetService.timeline(AUTHOR_ID, null, 20).items()).isEmpty();
+    }
+
     private Tweet givenTweetBy(UUID authorId) {
         User author = mock(User.class);
         when(author.getId()).thenReturn(authorId);

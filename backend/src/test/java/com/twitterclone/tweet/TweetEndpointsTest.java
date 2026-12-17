@@ -285,6 +285,58 @@ class TweetEndpointsTest {
         assertThat(result).hasStatus(HttpStatus.UNAUTHORIZED);
     }
 
+    @Test
+    void timelineShowsOwnAndFollowedTweetsPageByPage() throws Exception {
+        userRepository.save(new User("carl@example.com", "carl", "Carl", passwordEncoder.encode(PASSWORD)));
+        MockHttpSession carl = logIn("carl@example.com");
+        assertThat(follow(ana, "bob")).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(create(ana, "ana 1")).hasStatus(HttpStatus.CREATED);
+        assertThat(create(bob, "bob 1")).hasStatus(HttpStatus.CREATED);
+        assertThat(create(carl, "carl, not followed")).hasStatus(HttpStatus.CREATED);
+        assertThat(create(ana, "ana 2")).hasStatus(HttpStatus.CREATED);
+
+        MvcTestResult first = list(ana, "/api/timeline?size=2");
+        assertThat(first).hasStatusOk();
+        assertThat(first)
+                .bodyJson()
+                .extractingPath("$.items[*].content")
+                .asArray()
+                .containsExactly("ana 2", "bob 1");
+
+        String nextCursor = JsonPath.read(first.getResponse().getContentAsString(), "$.nextCursor");
+        MvcTestResult second = list(ana, "/api/timeline?size=2&cursor=" + nextCursor);
+        assertThat(second).hasStatusOk();
+        assertThat(second)
+                .bodyJson()
+                .extractingPath("$.items[*].content")
+                .asArray()
+                .containsExactly("ana 1");
+        assertThat(second).bodyJson().extractingPath("$.nextCursor").isNull();
+    }
+
+    @Test
+    void timelineRejectsPageSizeOutOfRange() {
+        MvcTestResult result = list(ana, "/api/timeline?size=51");
+
+        assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(result).bodyJson().extractingPath("$.errors[0].field").isEqualTo("size");
+    }
+
+    @Test
+    void timelineRequiresASession() {
+        assertThat(mvc.get().uri("/api/timeline").with(fromClientIp(clientIp)).exchange())
+                .hasStatus(HttpStatus.UNAUTHORIZED);
+    }
+
+    private MvcTestResult follow(MockHttpSession session, String username) {
+        return mvc.put()
+                .uri("/api/users/{username}/follow", username)
+                .with(fromClientIp(clientIp))
+                .with(csrfToken())
+                .session(session)
+                .exchange();
+    }
+
     private MvcTestResult list(MockHttpSession session, String uri) {
         return mvc.get().uri(uri).with(fromClientIp(clientIp)).session(session).exchange();
     }

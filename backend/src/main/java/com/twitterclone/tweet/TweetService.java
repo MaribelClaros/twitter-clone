@@ -42,7 +42,14 @@ class TweetService {
         UUID authorId =
                 userRepository.findIdByUsername(username).orElseThrow(() -> new NotFoundException("User not found."));
         List<TweetResponse> rows = tweetQueryRepository.findByAuthor(authorId, after, size + 1);
-        return CursorPage.of(rows, size, tweet -> new Cursor(tweet.createdAt(), tweet.id()));
+        return CursorPage.of(rows, size, TweetService::cursorOf);
+    }
+
+    /** The user's own tweets and those of the users they follow, newest first. The cursor is null for the first page. */
+    @Transactional(readOnly = true)
+    CursorPage<TweetResponse> timeline(UUID userId, Cursor after, int size) {
+        List<TweetResponse> rows = tweetQueryRepository.findTimeline(userId, after, size + 1);
+        return CursorPage.of(rows, size, TweetService::cursorOf);
     }
 
     @Transactional
@@ -52,5 +59,9 @@ class TweetService {
             throw new ForbiddenException("You can only delete your own tweets.");
         }
         tweetRepository.delete(tweet);
+    }
+
+    private static Cursor cursorOf(TweetResponse tweet) {
+        return new Cursor(tweet.createdAt(), tweet.id());
     }
 }

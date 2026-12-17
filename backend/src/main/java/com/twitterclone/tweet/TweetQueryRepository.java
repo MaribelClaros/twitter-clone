@@ -8,27 +8,50 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.core.simple.JdbcClient.StatementSpec;
 import org.springframework.stereotype.Repository;
 
-/** List reads projected straight to DTOs in a single query, without loading entities. */
+/**
+ * List reads projected straight to DTOs in a single query, without loading entities. Every list is ordered newest
+ * first by creation time and id, and continues after a cursor when there is one.
+ */
 @Repository
 public class TweetQueryRepository {
 
-    private static final String SELECT_TWEETS = """
+    // Row comparison matches the index order (author_id, created_at DESC, id DESC), so PostgreSQL seeks straight to the
+    // cursor instead of skipping rows like OFFSET would. The %s in each query is replaced only by this constant.
+    private static final String AFTER_CURSOR = "AND (t.created_at, t.id) < (:createdAt, :id)";
+
+    private static final String BY_AUTHOR = """
             SELECT t.id, t.content, t.created_at, u.username, u.display_name
             FROM tweets t
             JOIN users u ON u.id = t.author_id
             WHERE t.author_id = :authorId
-            """;
-
-    // Row comparison matches the index order (author_id, created_at DESC, id DESC), so PostgreSQL seeks straight to the
-    // cursor instead of skipping rows like OFFSET would
-    private static final String AFTER_CURSOR = """
-              AND (t.created_at, t.id) < (:createdAt, :id)
-            """;
-
-    private static final String NEWEST_FIRST = """
+              %s
             ORDER BY t.created_at DESC, t.id DESC
+            LIMIT :limit
+            """;
+
+    // The newest tweets of each author are read from the index, at most one page per author, and only those are merged.
+    // Filtering the whole tweets table by author would read every tweet of every followed author on each load.
+    // The user cannot follow themself, so UNION ALL never lists an author twice.
+    private static final String TIMELINE = """
+            SELECT latest.id, latest.content, latest.created_at, u.username, u.display_name
+            FROM (
+                SELECT :userId AS author_id
+                UNION ALL
+                SELECT followee_id FROM follows WHERE follower_id = :userId
+            ) authors
+            CROSS JOIN LATERAL (
+                SELECT t.id, t.author_id, t.content, t.created_at
+                FROM tweets t
+                WHERE t.author_id = authors.author_id
+                  %s
+                ORDER BY t.created_at DESC, t.id DESC
+                LIMIT :limit
+            ) latest
+            JOIN users u ON u.id = latest.author_id
+            ORDER BY latest.created_at DESC, latest.id DESC
             LIMIT :limit
             """;
 
@@ -38,22 +61,30 @@ public class TweetQueryRepository {
         this.jdbc = jdbc;
     }
 
-    /** Up to {@code limit} tweets of the author, newest first, starting after the cursor when there is one. */
+    /** Up to {@code limit} tweets of the author. */
     public List<TweetResponse> findByAuthor(UUID authorId, Cursor after, int limit) {
-        if (after == null) {
-            return jdbc.sql(SELECT_TWEETS + NEWEST_FIRST)
-                    .param("authorId", authorId)
-                    .param("limit", limit)
-                    .query(TweetQueryRepository::toResponse)
-                    .list();
-        }
-        return jdbc.sql(SELECT_TWEETS + AFTER_CURSOR + NEWEST_FIRST)
+        return query(BY_AUTHOR, after, limit)
                 .param("authorId", authorId)
-                .param("createdAt", after.createdAt().atOffset(ZoneOffset.UTC))
-                .param("id", after.id())
-                .param("limit", limit)
                 .query(TweetQueryRepository::toResponse)
                 .list();
+    }
+
+    /** Up to {@code limit} tweets of the user and of the users they follow. */
+    public List<TweetResponse> findTimeline(UUID userId, Cursor after, int limit) {
+        return query(TIMELINE, after, limit)
+                .param("userId", userId)
+                .query(TweetQueryRepository::toResponse)
+                .list();
+    }
+
+    private StatementSpec query(String sql, Cursor after, int limit) {
+        if (after == null) {
+            return jdbc.sql(sql.formatted("")).param("limit", limit);
+        }
+        return jdbc.sql(sql.formatted(AFTER_CURSOR))
+                .param("createdAt", after.createdAt().atOffset(ZoneOffset.UTC))
+                .param("id", after.id())
+                .param("limit", limit);
     }
 
     private static TweetResponse toResponse(ResultSet rs, int rowNum) throws SQLException {

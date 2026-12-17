@@ -78,24 +78,33 @@ Fan-out on read. The timeline contains tweets from followed users plus the user'
 ![Sequence of loading the timeline, a first page with a next cursor and a second page that is the last one](docs/diagrams/timeline.png)
 
 ```sql
-SELECT t.id, t.content, t.created_at,
-       u.username, u.display_name,
-       (SELECT count(*) FROM likes l WHERE l.tweet_id = t.id)                       AS like_count,
-       EXISTS (SELECT 1 FROM likes l WHERE l.tweet_id = t.id AND l.user_id = :me)  AS liked_by_me
-FROM tweets t
-JOIN users u ON u.id = t.author_id
-WHERE (t.author_id = :me
-       OR t.author_id IN (SELECT followee_id FROM follows WHERE follower_id = :me))
-  AND (:cursorTs IS NULL OR (t.created_at, t.id) < (:cursorTs, :cursorId))
-ORDER BY t.created_at DESC, t.id DESC
+SELECT latest.id, latest.content, latest.created_at, u.username, u.display_name
+FROM (
+    SELECT :me AS author_id
+    UNION ALL
+    SELECT followee_id FROM follows WHERE follower_id = :me
+) authors
+CROSS JOIN LATERAL (
+    SELECT t.id, t.author_id, t.content, t.created_at
+    FROM tweets t
+    WHERE t.author_id = authors.author_id
+      AND (t.created_at, t.id) < (:cursorTs, :cursorId)  -- only after the first page
+    ORDER BY t.created_at DESC, t.id DESC
+    LIMIT :size + 1
+) latest
+JOIN users u ON u.id = latest.author_id
+ORDER BY latest.created_at DESC, latest.id DESC
 LIMIT :size + 1
 ```
 
+- For each author (the user and everyone they follow) the newest tweets come straight from the index `(author_id, created_at DESC, id DESC)`, at most one page per author, and only those are merged. A plain `WHERE author_id IN (...)` would read every tweet of every followed author on each load.
+- The query runs in two variants, with and without the cursor condition, instead of `:cursor IS NULL OR ...`, so PostgreSQL plans each variant for the condition it really has.
+- `like_count` and `liked_by_me` join this query when likes are added.
 - Cursor pagination on `(created_at, id)`, not offset. Fetching `size + 1` rows tells whether there is a next page.
 - The cursor is opaque (URL-safe base64 of `created_at` in microseconds + `id`). An invalid cursor returns 400. It is not signed because it only marks a position, so a crafted cursor can only skip to another point of a list the user may already read.
 - Default `size` is 20, maximum 50. A `size` outside 1 to 50 returns 400.
-- Profile tweets use the same query shape with `author_id = :userId`.
-- Fan-out on write is not needed at this scale. It would add a timeline table, write jobs and the problem of users with many followers. It is documented as a possible evolution.
+- Profile tweets use the inner query alone, with `author_id = :userId`.
+- Fan-out on write is not needed at this scale. It would add a timeline table, write jobs and the problem of users with many followers. It is documented as a possible evolution in Data model.
 
 ### 4. Authentication
 
