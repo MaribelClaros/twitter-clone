@@ -207,7 +207,7 @@ describe('edit profile', () => {
     expect(sent).toEqual({ displayName: 'Ana B', bio: 'Hi there' })
     const header = await screen.findByRole('region', { name: 'Profile' })
     expect(within(header).getByText('Hi there')).toBeInTheDocument()
-    expect(screen.getByRole('complementary')).toHaveTextContent('Ana B')
+    expect(screen.getByRole('complementary', { name: 'Sidebar' })).toHaveTextContent('Ana B')
   })
 
   it('checks the limits before sending and counts the bio like the backend', async () => {

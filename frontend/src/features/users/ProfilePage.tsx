@@ -8,7 +8,7 @@ import { monthAndYear } from '../tweets/time'
 import { TweetList } from '../tweets/TweetList'
 import { fetchProfile, fetchUserTweets, type Profile } from './api'
 import { profileKey, userTweetsKey } from './cache'
-import { useToggleFollow } from './useToggleFollow'
+import { FollowButton } from './FollowButton'
 
 export function ProfilePage() {
   // The route only matches with a username, so it is always there
@@ -70,7 +70,7 @@ function ProfileHeader({ profile }: { profile: Profile }) {
             Edit profile
           </Link>
         ) : (
-          <FollowButton profile={profile} />
+          <FollowButton target={profile} />
         )}
       </div>
       <p className="mt-3 text-xl font-bold break-words text-slate-900">{profile.displayName}</p>
@@ -80,31 +80,15 @@ function ProfileHeader({ profile }: { profile: Profile }) {
       )}
       <p className="mt-3 text-sm text-slate-500">Joined {monthAndYear(profile.createdAt)}</p>
       <p className="mt-2 flex gap-4 text-sm text-slate-500">
-        <span>
+        <Link to={`/u/${profile.username}/following`} className="hover:underline">
           <strong className="text-slate-900">{profile.followingCount}</strong> Following
-        </span>
-        <span>
+        </Link>
+        <Link to={`/u/${profile.username}/followers`} className="hover:underline">
           <strong className="text-slate-900">{profile.followersCount}</strong>{' '}
           {profile.followersCount === 1 ? 'Follower' : 'Followers'}
-        </span>
+        </Link>
       </p>
     </section>
-  )
-}
-
-function FollowButton({ profile }: { profile: Profile }) {
-  const toggleFollow = useToggleFollow()
-  const following = profile.followedByMe
-  return (
-    <Button
-      variant={following ? 'secondary' : 'primary'}
-      onClick={() => toggleFollow.mutate(profile)}
-      disabled={toggleFollow.isPending}
-      aria-pressed={following}
-      aria-label={`Follow @${profile.username}`}
-    >
-      {following ? 'Following' : 'Follow'}
-    </Button>
   )
 }
 

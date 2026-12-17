@@ -3,7 +3,9 @@ import { LoginPage } from '../features/auth/LoginPage'
 import { RegisterPage } from '../features/auth/RegisterPage'
 import { RequireAuth, RequireGuest } from '../features/auth/RouteGuards'
 import { AppLayout } from '../features/layout/AppLayout'
+import { SearchPage } from '../features/search/SearchPage'
 import { TimelinePage } from '../features/timeline/TimelinePage'
+import { FollowListPage } from '../features/users/FollowListPage'
 import { EditProfilePage } from '../features/users/EditProfilePage'
 import { ProfilePage } from '../features/users/ProfilePage'
 
@@ -23,6 +25,9 @@ export const routes: RouteObject[] = [
         children: [
           { path: '/', element: <TimelinePage /> },
           { path: '/u/:username', element: <ProfilePage /> },
+          { path: '/u/:username/followers', element: <FollowListPage list="followers" /> },
+          { path: '/u/:username/following', element: <FollowListPage list="following" /> },
+          { path: '/search', element: <SearchPage /> },
           { path: '/settings/profile', element: <EditProfilePage /> },
         ],
       },

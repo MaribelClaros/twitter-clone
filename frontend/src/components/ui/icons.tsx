@@ -50,3 +50,20 @@ export function UserIcon() {
     </Icon>
   )
 }
+
+export function BackIcon() {
+  return (
+    <Icon className="size-5">
+      <path d="M19 12H5M12 19l-7-7 7-7" />
+    </Icon>
+  )
+}
+
+export function SearchIcon() {
+  return (
+    <Icon>
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20 20-3.5-3.5" />
+    </Icon>
+  )
+}

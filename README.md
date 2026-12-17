@@ -209,7 +209,16 @@ Dates are always UTC (ISO 8601). The frontend displays them in the browser's tim
 - Dates arrive in UTC and show as a short age ("5m", "3h", "6d", then the date), with the full local date in the tooltip.
 - Avatar placeholder: the initials of the display name on a color derived from the username, so it is always the same for the same user.
 - Profile at `/u/:username` with the bio, join date, counts and the user's tweets. Usernames are case-insensitive, so the cache keys use them in lowercase and `/u/Ana` and `/u/ana` share one entry. Your own profile shows "Edit profile" instead of the follow button.
-- Follow is optimistic on the profile, with rollback on error. The backend answers 204 without counts, so the profile is loaded again when the request ends, together with your own profile and the timeline, which gains or loses that user's tweets.
+- Followers and following at `/u/:username/followers` and `/following`, opened from the profile counts, with tabs to switch and a follow button on each row except your own.
+- Follow is optimistic on the profile and in every cached list of users (all under the `['userLists']` prefix), with rollback on error.
+  - The backend answers 204 without counts, so the profile is loaded again when the request ends, together with your own profile and the timeline, which gains or loses that user's tweets.
+  - The follow lists that gain or lose a row are only marked stale. A list on screen keeps its rows, so following or unfollowing from it never moves the row under the pointer, and the change shows the next time it opens.
+- Search at `/search`
+  - Waits for a 300 ms pause in typing, so a word sends one request and not one per key. The previous results stay on screen, dimmed, while the next ones load.
+  - The query lives in the URL (`/search?q=ana`), so a search can be shared and reloaded. Each pause replaces the URL instead of pushing it, so the back button does not walk through every word typed.
+  - Sends the query trimmed and never sends a blank one or one over the backend limit of 50 characters.
+  - Results are cached under the `['userLists']` prefix, so following someone from them works like in the follow lists.
+  - On desktop the right column has a search box that opens this page. It is hidden on the page itself, which has its own field.
 - Editing the profile at `/settings/profile` validates display name and bio with the backend rules, shows how many bio characters are left, and on success updates the current user, the profile and the tweets that show the old display name.
 - Author names in tweets link to the profile. The avatar is a second link to the same place, hidden from keyboards and screen readers so they do not hear it twice.
 - Mobile-first layout
@@ -223,7 +232,7 @@ Dates are always UTC (ISO 8601). The frontend displays them in the browser's tim
 - **Backend integration** (`@SpringBootTest` + MockMvc + Testcontainers with real PostgreSQL). Every endpoint with its happy path and its errors (401, 403, 404, 409, 400). Timeline ordering, cursor with `created_at` ties, own tweets included, non-followed users excluded.
 - **Coverage** with JaCoCo in `mvn verify`, so CI enforces it too. The build fails below 85% of lines or of branches. Only the class with `main` is excluded, since it only starts Spring. Today it is around 99% of lines and 97% of branches. The report is in `backend/target/site/jacoco/index.html`.
 - **E2E** (Playwright, in `e2e/`) against the running stack. Register, logout, login with the new user, protected route without a session.
-- **Frontend** (Vitest + React Testing Library + MSW). The whole app is rendered with its real routes and query client, and MSW plays the backend. Any request without a handler fails the test. Covered so far: the HTTP client (CSRF, errors), login, register, logout, route guards, an ended session, the timeline pages, the composer (counter with emojis, button disabled when blank or over 280, new tweet first, error keeps the text) likes (optimistic, server count, rollback), the profile (own and others', unknown user, case-insensitive URL), follow and unfollow (optimistic, server counts, rollback) and profile editing (limits, server field errors, updated sidebar). Still to come: followers and following lists and search.
+- **Frontend** (Vitest + React Testing Library + MSW). The whole app is rendered with its real routes and query client, and MSW plays the backend. Any request without a handler fails the test. Covered so far: the HTTP client (CSRF, errors), login, register, logout, route guards, an ended session, the timeline pages, the composer (counter with emojis, button disabled when blank or over 280, new tweet first, error keeps the text) likes (optimistic, server count, rollback), the profile (own and others', unknown user, case-insensitive URL), follow and unfollow (optimistic, server counts, rollback), followers and following (tabs, pages, empty, unknown user, follow from a row with rollback) and profile editing (limits, server field errors, updated sidebar). Search is covered too: the debounce with a single request, the query in the URL both ways, trimming, the length limit, no results, following from the results and the side box.
 
 ### 8. Seed
 

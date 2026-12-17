@@ -1,5 +1,5 @@
 import type { Tweet } from '../features/tweets/api'
-import type { Profile } from '../features/users/api'
+import type { Profile, UserSummary } from '../features/users/api'
 
 let sequence = 0
 
@@ -27,6 +27,17 @@ export function makeProfile(overrides: Partial<Profile> = {}): Profile {
     followersCount: 0,
     followingCount: 0,
     tweetsCount: 0,
+    followedByMe: false,
+    ...overrides,
+  }
+}
+
+/** A user as lists show it. */
+export function makeUser(username: string, overrides: Partial<UserSummary> = {}): UserSummary {
+  return {
+    username,
+    displayName: username.toUpperCase(),
+    bio: '',
     followedByMe: false,
     ...overrides,
   }

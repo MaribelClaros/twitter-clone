@@ -14,6 +14,19 @@ export type Profile = {
   followedByMe: boolean
 }
 
+/** A user in a list, such as followers or search results. */
+export type UserSummary = {
+  username: string
+  displayName: string
+  bio: string
+  followedByMe: boolean
+}
+
+/** Whom to follow or unfollow, and whether the viewer follows them now. Both a profile and a summary have it. */
+export type FollowTarget = Pick<UserSummary, 'username' | 'followedByMe'>
+
+export type FollowList = 'followers' | 'following'
+
 export type ProfileChanges = { displayName: string; bio: string }
 
 const userPath = (username: string) => `/users/${encodeURIComponent(username)}`
@@ -32,6 +45,15 @@ export function fetchUserTweets(
 ): Promise<CursorPage<Tweet>> {
   const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''
   return api<CursorPage<Tweet>>(`${userPath(username)}/tweets${query}`)
+}
+
+export function fetchFollowList(
+  username: string,
+  list: FollowList,
+  cursor: string | null,
+): Promise<CursorPage<UserSummary>> {
+  const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''
+  return api<CursorPage<UserSummary>>(`${userPath(username)}/${list}${query}`)
 }
 
 /** Follows or unfollows. Both are idempotent. */

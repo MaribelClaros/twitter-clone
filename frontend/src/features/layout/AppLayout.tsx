@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react'
-import { NavLink, Outlet } from 'react-router'
+import { NavLink, Outlet, useLocation } from 'react-router'
 import { Avatar } from '../../components/ui/Avatar'
-import { HomeIcon, LogoutIcon, UserIcon } from '../../components/ui/icons'
+import { HomeIcon, LogoutIcon, SearchIcon, UserIcon } from '../../components/ui/icons'
 import { useCurrentUser, useLogout } from '../auth/session'
+import { SearchBox } from '../search/SearchBox'
 
 /**
  * The frame of every signed-in page. Mobile has a bottom bar, tablet an icon sidebar and desktop a sidebar with
@@ -11,16 +12,22 @@ import { useCurrentUser, useLogout } from '../auth/session'
 export function AppLayout() {
   const { data: user } = useCurrentUser()
   const logout = useLogout()
+  // The search page has its own field, so a second one beside it would only compete
+  const onSearchPage = useLocation().pathname === '/search'
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-6xl">
-      <aside className="sticky top-0 hidden h-dvh shrink-0 flex-col items-center gap-2 border-r border-slate-200 px-2 py-4 sm:flex lg:w-64 lg:items-stretch lg:px-4">
+      <aside
+        aria-label="Sidebar"
+        className="sticky top-0 hidden h-dvh shrink-0 flex-col items-center gap-2 border-r border-slate-200 px-2 py-4 sm:flex lg:w-64 lg:items-stretch lg:px-4"
+      >
         <p className="mb-4 px-3 text-2xl font-black text-sky-500" aria-hidden="true">
           <span className="lg:hidden">F</span>
           <span className="hidden lg:inline">Flock</span>
         </p>
         <nav aria-label="Main" className="flex flex-col gap-1">
           <SidebarLink to="/" label="Home" icon={<HomeIcon />} />
+          <SidebarLink to="/search" label="Search" icon={<SearchIcon />} />
           {user && <SidebarLink to={`/u/${user.username}`} label="Profile" icon={<UserIcon />} />}
         </nav>
         {user && (
@@ -48,11 +55,20 @@ export function AppLayout() {
         <Outlet />
       </main>
 
+      <aside aria-label="Search" className="hidden w-80 shrink-0 px-6 py-3 lg:block">
+        {!onSearchPage && (
+          <div className="sticky top-3">
+            <SearchBox />
+          </div>
+        )}
+      </aside>
+
       <nav
         aria-label="Main"
         className="fixed inset-x-0 bottom-0 flex justify-around border-t border-slate-200 bg-white py-2 sm:hidden"
       >
         <BottomLink to="/" label="Home" icon={<HomeIcon />} />
+        <BottomLink to="/search" label="Search" icon={<SearchIcon />} />
         {user && <BottomLink to={`/u/${user.username}`} label="Profile" icon={<UserIcon />} />}
         <button
           type="button"
