@@ -5,14 +5,18 @@ import static com.twitterclone.ClientIpTestSupport.uniqueClientIp;
 import static com.twitterclone.CsrfTestSupport.csrfToken;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.jayway.jsonpath.JsonPath;
 import com.twitterclone.TestcontainersConfiguration;
 import com.twitterclone.user.User;
 import com.twitterclone.user.UserRepository;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -165,6 +169,7 @@ class TweetEndpointsTest {
 
         assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(result).hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+        assertThat(result).bodyJson().extractingPath("$.errors[0].field").isEqualTo("id");
     }
 
     @Test
@@ -179,6 +184,109 @@ class TweetEndpointsTest {
 
         assertThat(result).hasStatus(HttpStatus.UNAUTHORIZED);
         assertThat(tweetRepository.existsById(id)).isTrue();
+    }
+
+    @Test
+    void listsAUsersTweetsNewestFirstPageByPage() throws Exception {
+        for (String content : List.of("one", "two", "three")) {
+            assertThat(create(ana, content)).hasStatus(HttpStatus.CREATED);
+        }
+        assertThat(create(bob, "bob's")).hasStatus(HttpStatus.CREATED);
+
+        MvcTestResult first = list(bob, "/api/users/ana/tweets?size=2");
+        assertThat(first).hasStatusOk();
+        assertThat(first)
+                .bodyJson()
+                .extractingPath("$.items[*].content")
+                .asArray()
+                .containsExactly("three", "two");
+        assertThat(first)
+                .bodyJson()
+                .extractingPath("$.items[0].author.username")
+                .isEqualTo("ana");
+
+        String nextCursor = JsonPath.read(first.getResponse().getContentAsString(), "$.nextCursor");
+        MvcTestResult second = list(bob, "/api/users/ana/tweets?size=2&cursor=" + nextCursor);
+        assertThat(second).hasStatusOk();
+        assertThat(second)
+                .bodyJson()
+                .extractingPath("$.items[*].content")
+                .asArray()
+                .containsExactly("one");
+        assertThat(second).bodyJson().extractingPath("$.nextCursor").isNull();
+    }
+
+    @Test
+    void findsTheUserIgnoringCase() {
+        assertThat(create(ana, "hello")).hasStatus(HttpStatus.CREATED);
+
+        assertThat(list(ana, "/api/users/ANA/tweets"))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$.items[*].content")
+                .asArray()
+                .containsExactly("hello");
+    }
+
+    @Test
+    void userWithoutTweetsHasAnEmptyLastPage() {
+        MvcTestResult result = list(ana, "/api/users/bob/tweets");
+
+        assertThat(result).hasStatusOk();
+        assertThat(result).bodyJson().extractingPath("$.items").asArray().isEmpty();
+        assertThat(result).bodyJson().extractingPath("$.nextCursor").isNull();
+    }
+
+    @Test
+    void listingAnUnknownUserReturnsNotFound() {
+        MvcTestResult result = list(ana, "/api/users/ghost/tweets");
+
+        assertThat(result).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(result).bodyJson().extractingPath("$.detail").isEqualTo("User not found.");
+    }
+
+    @Test
+    void rejectsInvalidCursor() {
+        MvcTestResult result = list(ana, "/api/users/ana/tweets?cursor=not-a-cursor");
+
+        assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(result).hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+        assertThat(result).bodyJson().extractingPath("$.errors[0].field").isEqualTo("cursor");
+        assertThat(result).bodyJson().extractingPath("$.errors[0].message").isEqualTo("is invalid");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"0", "51"})
+    void rejectsPageSizeOutOfRange(String size) {
+        MvcTestResult result = list(ana, "/api/users/ana/tweets?size=" + size);
+
+        assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(result).hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+        assertThat(result).bodyJson().extractingPath("$.detail").isEqualTo("The request has invalid fields.");
+        assertThat(result).bodyJson().extractingPath("$.errors[0].field").isEqualTo("size");
+    }
+
+    @Test
+    void rejectsPageSizeThatIsNotANumber() {
+        MvcTestResult result = list(ana, "/api/users/ana/tweets?size=many");
+
+        assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(result).bodyJson().extractingPath("$.errors[0].field").isEqualTo("size");
+        assertThat(result).bodyJson().extractingPath("$.errors[0].message").isEqualTo("is invalid");
+    }
+
+    @Test
+    void listingRequiresASession() {
+        MvcTestResult result = mvc.get()
+                .uri("/api/users/ana/tweets")
+                .with(fromClientIp(clientIp))
+                .exchange();
+
+        assertThat(result).hasStatus(HttpStatus.UNAUTHORIZED);
+    }
+
+    private MvcTestResult list(MockHttpSession session, String uri) {
+        return mvc.get().uri(uri).with(fromClientIp(clientIp)).session(session).exchange();
     }
 
     private MockHttpSession logIn(String email) {

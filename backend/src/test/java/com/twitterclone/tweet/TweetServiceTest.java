@@ -1,16 +1,19 @@
 package com.twitterclone.tweet;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.twitterclone.common.error.ForbiddenException;
 import com.twitterclone.common.error.NotFoundException;
 import com.twitterclone.user.User;
 import com.twitterclone.user.UserRepository;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -30,13 +33,16 @@ class TweetServiceTest {
     private TweetRepository tweetRepository;
 
     @Mock
+    private TweetQueryRepository tweetQueryRepository;
+
+    @Mock
     private UserRepository userRepository;
 
     private TweetService tweetService;
 
     @BeforeEach
     void setUp() {
-        tweetService = new TweetService(tweetRepository, userRepository);
+        tweetService = new TweetService(tweetRepository, tweetQueryRepository, userRepository);
     }
 
     @Test
@@ -74,6 +80,24 @@ class TweetServiceTest {
         assertThatThrownBy(() -> tweetService.delete(AUTHOR_ID, TWEET_ID))
                 .isInstanceOf(NotFoundException.class)
                 .hasMessage("Tweet not found.");
+    }
+
+    @Test
+    void listingFailsWhenTheUserDoesNotExist() {
+        when(userRepository.findIdByUsername("ghost")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> tweetService.listByAuthor("ghost", null, 20))
+                .isInstanceOf(NotFoundException.class)
+                .hasMessage("User not found.");
+        verifyNoInteractions(tweetQueryRepository);
+    }
+
+    @Test
+    void listingFetchesOneExtraRowToKnowIfThereIsANextPage() {
+        when(userRepository.findIdByUsername("ana")).thenReturn(Optional.of(AUTHOR_ID));
+        when(tweetQueryRepository.findByAuthor(AUTHOR_ID, null, 21)).thenReturn(List.of());
+
+        assertThat(tweetService.listByAuthor("ana", null, 20).items()).isEmpty();
     }
 
     private Tweet givenTweetBy(UUID authorId) {

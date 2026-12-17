@@ -43,8 +43,7 @@ class RegisterEndpointTest {
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
-    // Requests commit for real instead of rolling back, so the table is emptied after each test to leave the shared
-    // database clean for every other test class
+    // Requests commit for real, so the table is emptied to leave the shared database clean for other test classes
     @AfterEach
     void emptyUsersTable() {
         jdbcTemplate.execute("TRUNCATE users CASCADE");

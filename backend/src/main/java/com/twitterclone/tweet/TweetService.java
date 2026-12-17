@@ -2,8 +2,11 @@ package com.twitterclone.tweet;
 
 import com.twitterclone.common.error.ForbiddenException;
 import com.twitterclone.common.error.NotFoundException;
+import com.twitterclone.common.pagination.Cursor;
+import com.twitterclone.common.pagination.CursorPage;
 import com.twitterclone.user.User;
 import com.twitterclone.user.UserRepository;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.security.authentication.InsufficientAuthenticationException;
 import org.springframework.stereotype.Service;
@@ -13,10 +16,13 @@ import org.springframework.transaction.annotation.Transactional;
 class TweetService {
 
     private final TweetRepository tweetRepository;
+    private final TweetQueryRepository tweetQueryRepository;
     private final UserRepository userRepository;
 
-    TweetService(TweetRepository tweetRepository, UserRepository userRepository) {
+    TweetService(
+            TweetRepository tweetRepository, TweetQueryRepository tweetQueryRepository, UserRepository userRepository) {
         this.tweetRepository = tweetRepository;
+        this.tweetQueryRepository = tweetQueryRepository;
         this.userRepository = userRepository;
     }
 
@@ -28,6 +34,15 @@ class TweetService {
         // Flushing runs the insert now, so the creation time set by the database is available for the response
         Tweet tweet = tweetRepository.saveAndFlush(new Tweet(author, request.content()));
         return TweetResponse.from(tweet);
+    }
+
+    /** The user's tweets, newest first. The cursor is null for the first page. */
+    @Transactional(readOnly = true)
+    CursorPage<TweetResponse> listByAuthor(String username, Cursor after, int size) {
+        UUID authorId =
+                userRepository.findIdByUsername(username).orElseThrow(() -> new NotFoundException("User not found."));
+        List<TweetResponse> rows = tweetQueryRepository.findByAuthor(authorId, after, size + 1);
+        return CursorPage.of(rows, size, tweet -> new Cursor(tweet.createdAt(), tweet.id()));
     }
 
     @Transactional

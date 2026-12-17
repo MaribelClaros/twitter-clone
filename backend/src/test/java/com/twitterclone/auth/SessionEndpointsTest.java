@@ -197,7 +197,7 @@ class SessionEndpointsTest {
                 .hasStatusOk();
     }
 
-    /** The real browser flow, without the test helper that fakes a valid CSRF token. */
+    // The real browser flow, without the test helper that fakes a valid CSRF token
     @Test
     void spaFlowWithCsrfCookieAndHeader() {
         MvcTestResult csrf =

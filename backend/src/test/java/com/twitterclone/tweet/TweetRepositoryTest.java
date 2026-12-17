@@ -39,7 +39,7 @@ class TweetRepositoryTest {
         assertThat(saved.getId().version()).isEqualTo(7);
         Instant stored = jdbc.queryForObject(
                 "SELECT created_at FROM tweets WHERE id = :id", Map.of("id", saved.getId()), Instant.class);
-        // Without a round trip through the database, so a Java-side timestamp with nanoseconds would not match
+        // Compared before reloading, so this fails if the value came from the Java clock instead of the database
         assertThat(saved.getCreatedAt()).isEqualTo(stored);
 
         entityManager.clear();

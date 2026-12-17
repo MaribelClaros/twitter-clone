@@ -1,8 +1,11 @@
 package com.twitterclone.common.error;
 
+import com.twitterclone.common.pagination.InvalidCursorException;
 import com.twitterclone.common.ratelimit.RateLimitExceededException;
 import java.util.Comparator;
 import java.util.List;
+import java.util.stream.Stream;
+import org.springframework.beans.TypeMismatchException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -16,6 +19,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 @RestControllerAdvice
@@ -26,15 +30,40 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @Override
     protected ResponseEntity<Object> handleMethodArgumentNotValid(
             MethodArgumentNotValidException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
-        List<FieldViolation> errors = ex.getBindingResult().getFieldErrors().stream()
-                .map(error -> new FieldViolation(error.getField(), error.getDefaultMessage()))
-                .sorted(Comparator.comparing(FieldViolation::field).thenComparing(FieldViolation::message))
-                .toList();
+        withInvalidFields(
+                ex.getBody(),
+                ex.getBindingResult().getFieldErrors().stream()
+                        .map(error -> new FieldViolation(error.getField(), error.getDefaultMessage())));
+        return handleExceptionInternal(ex, ex.getBody(), headers, status, request);
+    }
 
-        ProblemDetail problem = ex.getBody();
-        problem.setDetail("The request has invalid fields.");
-        problem.setProperty(ERRORS_PROPERTY, errors);
+    // Constraints on request parameters, such as the page size, are answered like invalid body fields
+    @Override
+    protected ResponseEntity<Object> handleHandlerMethodValidationException(
+            HandlerMethodValidationException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        withInvalidFields(
+                ex.getBody(),
+                ex.getParameterValidationResults().stream()
+                        .flatMap(result -> result.getResolvableErrors().stream()
+                                .map(error -> new FieldViolation(
+                                        result.getMethodParameter().getParameterName(), error.getDefaultMessage()))));
+        return handleExceptionInternal(ex, ex.getBody(), headers, status, request);
+    }
+
+    // A query or path value that cannot be converted, such as a page size that is not a number or a malformed id
+    @Override
+    protected ResponseEntity<Object> handleTypeMismatch(
+            TypeMismatchException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        ProblemDetail problem = withInvalidFields(
+                ProblemDetail.forStatus(status), Stream.of(new FieldViolation(ex.getPropertyName(), "is invalid")));
         return handleExceptionInternal(ex, problem, headers, status, request);
+    }
+
+    @ExceptionHandler(InvalidCursorException.class)
+    ProblemDetail handleInvalidCursor(InvalidCursorException ex) {
+        return withInvalidFields(
+                ProblemDetail.forStatus(HttpStatus.BAD_REQUEST),
+                Stream.of(new FieldViolation("cursor", ex.getMessage())));
     }
 
     // Same answer for an unknown email and a wrong password, so login does not reveal which emails exist
@@ -84,6 +113,16 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         ProblemDetail problem =
                 ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getField() + " " + ex.getMessage());
         problem.setProperty(ERRORS_PROPERTY, List.of(new FieldViolation(ex.getField(), ex.getMessage())));
+        return problem;
+    }
+
+    private static ProblemDetail withInvalidFields(ProblemDetail problem, Stream<FieldViolation> violations) {
+        problem.setDetail("The request has invalid fields.");
+        problem.setProperty(
+                ERRORS_PROPERTY,
+                violations
+                        .sorted(Comparator.comparing(FieldViolation::field).thenComparing(FieldViolation::message))
+                        .toList());
         return problem;
     }
 }

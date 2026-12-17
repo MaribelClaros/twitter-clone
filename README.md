@@ -80,8 +80,8 @@ LIMIT :size + 1
 ```
 
 - Cursor pagination on `(created_at, id)`, not offset. Fetching `size + 1` rows tells whether there is a next page.
-- The cursor is opaque (base64 of `created_at` + `id`). An invalid cursor returns 400.
-- Default `size` is 20, maximum 50.
+- The cursor is opaque (URL-safe base64 of `created_at` in microseconds + `id`). An invalid cursor returns 400. It is not signed because it only marks a position, so a crafted cursor can only skip to another point of a list the user may already read.
+- Default `size` is 20, maximum 50. A `size` outside 1 to 50 returns 400.
 - Profile tweets use the same query shape with `author_id = :userId`.
 - Fan-out on write is not needed at this scale. It would add a timeline table, write jobs and the problem of users with many followers. It is documented as a possible evolution.
 
@@ -120,7 +120,7 @@ All routes under `/api`. Paginated lists return `{ "items": [...], "nextCursor":
 **Users**
 - `GET /users/{username}` → profile with `followersCount`, `followingCount`, `tweetsCount`, `followedByMe`
 - `PATCH /users/me` `{ displayName, bio }` → 200
-- `GET /users/{username}/tweets?cursor=`
+- `GET /users/{username}/tweets?cursor=&size=` → the user's tweets newest first. Username is case-insensitive. Unknown user → 404.
 - `GET /users/{username}/followers?cursor=` and `GET /users/{username}/following?cursor=`
 - `PUT /users/{username}/follow` → 204, idempotent. Following yourself → 400.
 - `DELETE /users/{username}/follow` → 204, idempotent
