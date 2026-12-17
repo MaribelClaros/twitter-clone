@@ -12,6 +12,7 @@ import com.twitterclone.common.pagination.Cursor;
 import com.twitterclone.common.pagination.CursorPage;
 import com.twitterclone.follow.FollowQueryRepository.FollowRow;
 import com.twitterclone.user.UserRepository;
+import com.twitterclone.user.UserSummary;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;

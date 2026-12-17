@@ -1,0 +1,2 @@
+org.springframework.boot.EnvironmentPostProcessor=com.twitterclone.common.config.StartupConfigurationCheck
+org.springframework.boot.diagnostics.FailureAnalyzer=com.twitterclone.common.config.InvalidConfigurationFailureAnalyzer

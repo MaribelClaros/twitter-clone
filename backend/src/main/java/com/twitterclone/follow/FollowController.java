@@ -3,6 +3,7 @@ package com.twitterclone.follow;
 import com.twitterclone.auth.AuthenticatedUser;
 import com.twitterclone.common.pagination.Cursor;
 import com.twitterclone.common.pagination.CursorPage;
+import com.twitterclone.user.UserSummary;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import org.springframework.http.HttpStatus;

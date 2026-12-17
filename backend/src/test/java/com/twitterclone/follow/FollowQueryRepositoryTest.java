@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.twitterclone.TestcontainersConfiguration;
 import com.twitterclone.follow.FollowQueryRepository.FollowRow;
+import com.twitterclone.user.UserSummary;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;

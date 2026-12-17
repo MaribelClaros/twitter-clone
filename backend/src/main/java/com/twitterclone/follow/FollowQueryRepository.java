@@ -1,6 +1,7 @@
 package com.twitterclone.follow;
 
 import com.twitterclone.common.pagination.Cursor;
+import com.twitterclone.user.UserSummary;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;

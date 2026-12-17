@@ -16,6 +16,7 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.csrf.CsrfException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
@@ -56,6 +57,18 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
             TypeMismatchException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         ProblemDetail problem = withInvalidFields(
                 ProblemDetail.forStatus(status), Stream.of(new FieldViolation(ex.getPropertyName(), "is invalid")));
+        return handleExceptionInternal(ex, problem, headers, status, request);
+    }
+
+    // A required query parameter left out, such as the search text, is answered like an invalid one
+    @Override
+    protected ResponseEntity<Object> handleMissingServletRequestParameter(
+            MissingServletRequestParameterException ex,
+            HttpHeaders headers,
+            HttpStatusCode status,
+            WebRequest request) {
+        ProblemDetail problem = withInvalidFields(
+                ProblemDetail.forStatus(status), Stream.of(new FieldViolation(ex.getParameterName(), "is required")));
         return handleExceptionInternal(ex, problem, headers, status, request);
     }
 
