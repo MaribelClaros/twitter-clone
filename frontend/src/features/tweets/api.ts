@@ -22,6 +22,10 @@ export function createTweet(content: string): Promise<Tweet> {
   return api<Tweet>('/tweets', { method: 'POST', body: { content } })
 }
 
+export function deleteTweet(tweetId: string): Promise<void> {
+  return api<void>(`/tweets/${encodeURIComponent(tweetId)}`, { method: 'DELETE' })
+}
+
 /** Likes or unlikes. Both are idempotent, and the answer has the real count to correct an optimistic one. */
 export function setLiked(tweetId: string, liked: boolean): Promise<LikeStatus> {
   return api<LikeStatus>(`/tweets/${encodeURIComponent(tweetId)}/like`, {

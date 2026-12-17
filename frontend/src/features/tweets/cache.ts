@@ -28,6 +28,24 @@ export function updateTweetInLists(
   )
 }
 
+/**
+ * Takes a tweet out of every cached list. The cursors stay valid: each page keeps the cursor the server gave it, which
+ * points past its last row whether or not that row is still there.
+ */
+export function removeTweetFromLists(queryClient: QueryClient, tweetId: string) {
+  queryClient.setQueriesData<TweetPages>({ queryKey: tweetListsKey }, (data) =>
+    data === undefined
+      ? data
+      : {
+          ...data,
+          pages: data.pages.map((page) => ({
+            ...page,
+            items: page.items.filter((tweet) => tweet.id !== tweetId),
+          })),
+        },
+  )
+}
+
 /** Puts a new tweet at the top of the timeline without loading it again. */
 export function prependToTimeline(queryClient: QueryClient, tweet: Tweet) {
   queryClient.setQueryData<TweetPages>(timelineKey, (data) => {

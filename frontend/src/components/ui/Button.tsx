@@ -1,17 +1,18 @@
 import type { ComponentProps } from 'react'
 
 type ButtonProps = ComponentProps<'button'> & {
-  variant?: 'primary' | 'secondary'
+  variant?: 'primary' | 'secondary' | 'danger'
   size?: 'sm' | 'md'
 }
 
 const VARIANTS = {
   primary: 'bg-sky-500 text-white hover:bg-sky-600',
   secondary: 'border border-slate-300 text-slate-900 hover:bg-slate-100',
+  danger: 'bg-red-600 text-white hover:bg-red-700',
 }
 
-// Sizes are props and not extra classes, because two padding classes on one element win by CSS order, not by the
-// order they are written in
+// Variants and sizes are props and not extra classes, because two classes for the same property (two paddings, two
+// backgrounds) win by CSS order, not by the order they are written in
 const SIZES = {
   sm: 'px-3 py-1 text-sm',
   md: 'px-4 py-2',

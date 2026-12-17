@@ -1,14 +1,20 @@
+import { useRef, useState } from 'react'
 import { Link } from 'react-router'
+import { Button } from '../../components/ui/Button'
 import { Avatar } from '../../components/ui/Avatar'
-import { HeartIcon } from '../../components/ui/icons'
+import { HeartIcon, TrashIcon } from '../../components/ui/icons'
+import { useCurrentUser } from '../auth/session'
 import type { Tweet } from './api'
 import { fullDate, shortAge } from './time'
+import { useDeleteTweet } from './useDeleteTweet'
 import { useToggleLike } from './useToggleLike'
 
 export function TweetCard({ tweet }: { tweet: Tweet }) {
   const toggleLike = useToggleLike()
   const { author } = tweet
   const profilePath = `/u/${author.username}`
+  const { data: me } = useCurrentUser()
+  const isMine = me?.username.toLowerCase() === author.username.toLowerCase()
 
   return (
     <article
@@ -38,7 +44,7 @@ export function TweetCard({ tweet }: { tweet: Tweet }) {
         </header>
         {/* Keeps the author's line breaks and wraps long words or links instead of overflowing */}
         <p className="mt-1 whitespace-pre-wrap break-words text-slate-900">{tweet.content}</p>
-        <div className="mt-2">
+        <div className="mt-2 flex items-center justify-between">
           <button
             type="button"
             onClick={() => toggleLike.mutate(tweet)}
@@ -50,8 +56,65 @@ export function TweetCard({ tweet }: { tweet: Tweet }) {
             <HeartIcon filled={tweet.likedByMe} />
             <span aria-hidden="true">{tweet.likeCount}</span>
           </button>
+          {isMine && <DeleteTweet tweet={tweet} />}
         </div>
       </div>
     </article>
+  )
+}
+
+/** Asks before deleting, since it cannot be undone, and keeps the keyboard focus where the user is working. */
+function DeleteTweet({ tweet }: { tweet: Tweet }) {
+  const deleteTweet = useDeleteTweet()
+  const [confirming, setConfirming] = useState(false)
+  const trigger = useRef<HTMLButtonElement>(null)
+
+  function cancel() {
+    setConfirming(false)
+    deleteTweet.reset()
+    // Back to the button that opened the question, so keyboard users do not lose their place
+    requestAnimationFrame(() => trigger.current?.focus())
+  }
+
+  if (!confirming) {
+    return (
+      <button
+        ref={trigger}
+        type="button"
+        onClick={() => setConfirming(true)}
+        aria-label="Delete tweet"
+        title="Delete tweet"
+        className="rounded-full p-2 text-slate-500 hover:bg-red-50 hover:text-red-600"
+      >
+        <TrashIcon />
+      </button>
+    )
+  }
+
+  return (
+    <div
+      role="group"
+      aria-label="Delete this tweet?"
+      className="flex flex-wrap items-center gap-2 text-sm"
+    >
+      {deleteTweet.isError ? (
+        <span role="alert" className="text-red-600">
+          Could not delete. Try again.
+        </span>
+      ) : (
+        <span className="text-slate-700">Delete this tweet? This cannot be undone.</span>
+      )}
+      <Button size="sm" variant="secondary" onClick={cancel} autoFocus>
+        Cancel
+      </Button>
+      <Button
+        size="sm"
+        variant="danger"
+        onClick={() => deleteTweet.mutate(tweet)}
+        disabled={deleteTweet.isPending}
+      >
+        {deleteTweet.isPending ? 'Deleting…' : 'Delete'}
+      </Button>
+    </div>
   )
 }

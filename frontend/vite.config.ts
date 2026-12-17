@@ -5,9 +5,10 @@ import { defineConfig } from 'vitest/config'
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
-    // Same origin as the app, so the session cookie works without CORS. Docker uses nginx for the same job
+    // Same origin as the app, so the session cookie works without CORS. Docker uses nginx for the same job.
+    // The end to end tests point it at their own backend
     proxy: {
-      '/api': 'http://localhost:8080',
+      '/api': process.env.API_PROXY_TARGET ?? 'http://localhost:8080',
     },
   },
   test: {
