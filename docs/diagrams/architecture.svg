@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1025 380" width="1025" height="380" font-family="Helvetica, Arial, sans-serif" role="img" aria-labelledby="title desc">
+  <title id="title">Architecture</title>
+  <desc id="desc">The client calls the frontend, where nginx serves the React build and proxies /api to the Spring Boot backend, which reads and writes PostgreSQL and runs Flyway migrations and the seed at startup. Live events go the other way: PostgreSQL delivers each committed change to the backend through LISTEN and NOTIFY, and the backend streams it to the client with Server-Sent Events.</desc>
+  <defs>
+    <marker id="request" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 10 5 0 10z" fill="#333"/>
+    </marker>
+    <marker id="event" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 10 5 0 10z" fill="#c76a00"/>
+    </marker>
+  </defs>
+
+  <rect width="1025" height="380" fill="#fff"/>
+
+  <!-- docker compose -->
+  <rect x="212" y="17" width="795" height="345" rx="8" fill="#f7f7f7" stroke="#999" stroke-dasharray="6 4"/>
+  <text x="226" y="47" font-size="14" font-weight="bold" fill="#555">docker compose</text>
+
+  <!-- nodes -->
+  <ellipse cx="72" cy="150" rx="55" ry="30" fill="#fff2cc" stroke="#d6b656"/>
+  <text x="72" y="155" text-anchor="middle" font-size="14" font-weight="bold">Client</text>
+
+  <rect x="247" y="115" width="150" height="70" rx="8" fill="#dae8fc" stroke="#6c8ebf"/>
+  <text x="322" y="144" text-anchor="middle" font-size="14" font-weight="bold">frontend</text>
+  <text x="322" y="164" text-anchor="middle" font-size="12.5">nginx + React build</text>
+
+  <rect x="507" y="115" width="150" height="70" rx="8" fill="#dae8fc" stroke="#6c8ebf"/>
+  <text x="582" y="144" text-anchor="middle" font-size="14" font-weight="bold">backend</text>
+  <text x="582" y="164" text-anchor="middle" font-size="12.5">Spring Boot API</text>
+
+  <path d="M807 112 v76 a70 12 0 0 0 140 0 v-76" fill="#d5e8d4" stroke="#82b366"/>
+  <ellipse cx="877" cy="112" rx="70" ry="12" fill="#d5e8d4" stroke="#82b366"/>
+  <text x="877" y="160" text-anchor="middle" font-size="14" font-weight="bold">PostgreSQL</text>
+
+  <!-- requests -->
+  <g stroke="#333" stroke-width="1.2" fill="none" marker-end="url(#request)">
+    <path d="M124 140 H245"/>
+    <path d="M397 140 H505"/>
+    <path d="M657 140 H805"/>
+  </g>
+  <g font-size="12.5" text-anchor="middle">
+    <text x="165" y="131">HTTP :8000</text>
+    <text x="452" y="131">/api</text>
+    <text x="731" y="131">reads and writes</text>
+  </g>
+
+  <!-- live events -->
+  <g stroke="#c76a00" stroke-width="1.2" fill="none" marker-end="url(#event)">
+    <path d="M247 164 H122"/>
+    <path d="M507 164 H399"/>
+    <path d="M807 164 H659"/>
+  </g>
+  <g font-size="12" text-anchor="middle" fill="#c76a00">
+    <text x="165" y="181">live events</text>
+    <text x="452" y="181">SSE /api/events</text>
+    <text x="731" y="181">LISTEN / NOTIFY</text>
+    <text x="731" y="196">on commit</text>
+  </g>
+
+  <!-- startup -->
+  <path d="M582 185 V290 H877 V202" fill="none" stroke="#333" stroke-width="1.2" stroke-dasharray="5 4" marker-end="url(#request)"/>
+  <rect x="607" y="280" width="246" height="20" fill="#f7f7f7"/>
+  <text x="730" y="295" text-anchor="middle" font-size="12.5">Flyway migrations and seed, at startup</text>
+
+  <!-- legend -->
+  <g font-size="12" fill="#555">
+    <path d="M232 336 H262" stroke="#333" stroke-width="1.2" marker-end="url(#request)"/>
+    <text x="270" y="340">requests</text>
+    <path d="M342 336 H372" stroke="#c76a00" stroke-width="1.2" marker-end="url(#event)"/>
+    <text x="380" y="340">live events, which carry no data</text>
+  </g>
+</svg>

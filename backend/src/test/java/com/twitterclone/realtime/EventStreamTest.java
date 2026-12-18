@@ -29,9 +29,13 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.TestPropertySource;
 
 /** The whole path on a real server: an action commits, PostgreSQL delivers the event, the stream sends it. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+// The client talks plain HTTP, and like a browser it never sends a Secure cookie without HTTPS, so the session would
+// not reach the server
+@TestPropertySource(properties = "SESSION_COOKIE_SECURE=false")
 @Import(TestcontainersConfiguration.class)
 @ExtendWith(OutputCaptureExtension.class)
 class EventStreamTest {

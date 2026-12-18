@@ -1,8 +1,6 @@
 spring:
   application:
     name: twitter-clone
-  config:
-    import: optional:file:../.env[.properties]
   datasource:
     url: ${DB_URL}
     username: ${DB_USER}
@@ -31,3 +29,11 @@ app:
   seed:
     # Off by default, so demo data never reaches a real database by accident
     enabled: ${APP_SEED_ENABLED:false}
+---
+# The .env at the repository root, for running the app on this machine. Tests run with the test profile and never read
+# it, so they behave the same on every machine and in CI
+spring:
+  config:
+    activate:
+      on-profile: "!test"
+    import: optional:file:../.env[.properties]

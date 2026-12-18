@@ -1,14 +1,78 @@
 # Twitter Clone
 
-Twitter/X clone built for The Flock technical challenge.
+Twitter/X clone built for The Flock technical challenge. Users register, post tweets of up to 280 characters, follow each other, like tweets and read a timeline of the people they follow. As bonuses it runs with Docker Compose, notifies follows and likes, and updates live.
 
-Work in progress. The runbook will be added here.
+Spring Boot and PostgreSQL in the backend, React and TypeScript in the frontend.
+
+## Running it
+
+Needs Docker. Development and the tests also need JDK 21 and Node 22.12 or newer. Maven comes with the wrapper (`./mvnw`).
+
+**The whole app with Docker**
+
+```bash
+cp .env.example .env
+```
+
+```bash
+docker compose up --build
+```
+
+Open http://localhost:8000 and log in with `demo@flock.dev` / `flock-demo-2026`, or register a new user.
+
+- `.env.example` turns on the demo data and turns off the `Secure` flag of the session cookie, which plain HTTP on this machine needs. Every variable is described in Configuration.
+- The first build downloads the Maven and npm dependencies, so it takes a few minutes. Later builds reuse them.
+- `docker compose down` stops it. `docker compose down -v` also deletes the database.
+
+**Development**
+
+PostgreSQL in Docker, the backend and the Vite dev server on this machine, each in its own terminal.
+
+```bash
+cp .env.example .env
+```
+
+```bash
+docker compose up -d postgres
+```
+
+```bash
+cd backend && ./mvnw spring-boot:run
+```
+
+```bash
+cd frontend && npm ci && npm run dev
+```
+
+Open http://localhost:5173. The backend reads `.env` from the repository root and listens on 8080, and Vite forwards `/api` to it. The same demo login works, since the seed runs on the first start against an empty database.
+
+**Tests**
+
+```bash
+cd backend && ./mvnw verify
+```
+
+Backend unit and integration tests, formatting (Spotless), architecture rules (ArchUnit) and the coverage minimum. Needs Docker, since the integration tests start their own PostgreSQL.
+
+```bash
+cd frontend && npm ci && npm run format:check && npm run lint && npm test && npm run build
+```
+
+Frontend formatting, lint, tests and the build, which type checks.
+
+```bash
+cd e2e && npm ci && npx playwright install chromium && npm test
+```
+
+End to end tests in Chromium. Playwright starts a backend with its own PostgreSQL and the Vite dev server, so it needs Docker and the frontend dependencies installed. Nothing that is already running is used or touched.
+
+CI runs each of them on pushes to `main` and on pull requests that change its part of the repository (`.github/workflows`).
 
 ## Technical design
 
 ### 1. Architecture
 
-![The client calls the frontend, nginx serves the React build and proxies /api to the Spring Boot backend, which reads and writes PostgreSQL and runs Flyway migrations and the seed at startup](docs/diagrams/architecture.png)
+![The client calls the frontend, nginx serves the React build and proxies /api to the Spring Boot backend, which reads and writes PostgreSQL and runs Flyway migrations and the seed at startup. Live events go the other way, from PostgreSQL to the backend through LISTEN and NOTIFY and from the backend to the client through Server-Sent Events](docs/diagrams/architecture.svg)
 
 In development the Vite dev server takes the place of nginx and proxies `/api` to the backend.
 
@@ -28,6 +92,7 @@ In development the Vite dev server takes the place of nginx and proxies `/api` t
   - 403 action on someone else's resource
   - 404 resource not found
   - 409 email or username already taken
+- Notifications and live updates through Server-Sent Events, with events shared between instances by PostgreSQL `LISTEN`/`NOTIFY` (see Bonus).
 - Configuration through environment variables, validated at startup before any bean is created. A missing or malformed variable stops the app with a short report that lists every problem at once and never prints the values (see Configuration).
 
 ### 2. Data model
@@ -144,6 +209,14 @@ LIMIT :size + 1
     - Not `framework`, Spring's other strategy, which believes the header from any sender.
     - The nginx in Docker replaces the header with the address it saw instead of appending to it, so a value sent by the client never reaches the backend. The backend has no published port, so nothing else can reach it.
     - `ForwardedClientIpTest` checks it through a real server, since MockMvc skips Tomcat: the header counts behind a trusted proxy, and is ignored without one or from another address.
+
+**Why a session cookie and not a JWT**
+- The SPA and the API share one origin, so the browser sends the cookie on its own and no application code ever holds a credential.
+- A JWT kept in `localStorage` can be read by any script on the page, so a single XSS steals the account until the token expires. The session cookie is `HttpOnly`, so no script can read it.
+- A JWT kept in a cookie avoids that, but the browser then sends it on its own like any cookie, so it needs the same CSRF protection. It ends up with every cost of a session cookie.
+- A JWT stays valid until it expires. Logging out or reacting to a stolen token cannot end it sooner without a deny list checked on every request, which is server state again. A session ends at once on the server, and logging out also closes its live event streams.
+- Stateless tokens pay off when many services or third parties check identity without asking a central server. Here one backend serves one SPA.
+- The cost is a shared session store once there are several instances. Spring Session with Redis adds it without changing the code that uses the session.
 
 ### 5. API
 
@@ -264,7 +337,7 @@ Dates are always UTC (ISO 8601). The frontend displays them in the browser's tim
 - **Backend unit** (JUnit 5, Mockito where there is logic). Validations (280 with emojis, username, bio), service rules (no self-follow, delete only your own tweets), cursor encoding.
 - **Backend integration** (`@SpringBootTest` + MockMvc + Testcontainers with real PostgreSQL). Every endpoint with its happy path and its errors (401, 403, 404, 409, 400). Timeline ordering, cursor with `created_at` ties, own tweets included, non-followed users excluded.
 - **Realtime** on a real server (`RANDOM_PORT`) with a real HTTP client reading the stream: a notification reaches its recipient, a tweet reaches followers but not other users nor its author, logout ends the stream, and only the newest 5 streams of a user stay open.
-- **Coverage** with JaCoCo in `mvn verify`, so CI enforces it too. The build fails below 85% of lines or of branches. Only the class with `main` is excluded, since it only starts Spring. Today it is around 99% of lines and 97% of branches. The report is in `backend/target/site/jacoco/index.html`.
+- **Coverage** with JaCoCo in `mvn verify`, so CI enforces it too. The build fails below 85% of lines or of branches. Only the class with `main` is excluded, since it only starts Spring. Today it is around 98% of lines and 93% of branches. The report is in `backend/target/site/jacoco/index.html`.
 - **E2E** (Playwright, in `e2e/`) against the real backend and frontend, in Chromium. Run with `npm test` inside `e2e/`. Needs Docker and, the first time, `npx playwright install chromium`.
   - **Auth:** register, reload with the session kept, log out, open a protected page without a session, a wrong password, and log in back to that page.
   - **Tweets:** post with an emoji, like, delete, with a reload after each change to check it was saved.
@@ -276,7 +349,7 @@ Dates are always UTC (ISO 8601). The frontend displays them in the browser's tim
   - Each test creates its own users with random names, so tests are independent and run in parallel. Users the test does not exercise are created through the API, which is faster than the form.
   - No retries. A test that passes on the second try is a bug to fix, not to hide. A failure keeps the trace, and CI uploads the report.
   - CI (`.github/workflows/e2e.yml`) runs when the backend, the frontend or `e2e/` changes.
-- **Frontend** (Vitest + React Testing Library + MSW). The whole app is rendered with its real routes and query client, and MSW plays the backend. Any request without a handler fails the test. Covered so far: the HTTP client (CSRF, errors), login, register, logout, route guards, an ended session, the timeline pages, the composer (counter with emojis, button disabled when blank or over 280, new tweet first, error keeps the text) likes (optimistic, server count, rollback), the profile (own and others', unknown user, case-insensitive URL), follow and unfollow (optimistic, server counts, rollback), followers and following (tabs, pages, empty, unknown user, follow from a row with rollback) and profile editing (limits, server field errors, updated sidebar). Deleting a tweet is covered too (only your own, confirm, cancel with focus back, error, already deleted). Search is covered too: the debounce with a single request, the query in the URL both ways, trimming, the length limit, no results, following from the results and the side box. Notifications and live updates too: the list, marking read up to the newest shown, the badge and its cap, live refreshes and the catch up on reconnect, the new tweets button, a like that keeps the count and a tweet announced during a load. jsdom has no `EventSource`, so a fake one in the test setup lets each test play the server.
+- **Frontend** (Vitest + React Testing Library + MSW). The whole app is rendered with its real routes and query client, and MSW plays the backend. Any request without a handler fails the test. Covered: the HTTP client (CSRF, errors), login, register, logout, route guards, an ended session, the timeline pages, the composer (counter with emojis, button disabled when blank or over 280, new tweet first, error keeps the text) likes (optimistic, server count, rollback), the profile (own and others', unknown user, case-insensitive URL), follow and unfollow (optimistic, server counts, rollback), followers and following (tabs, pages, empty, unknown user, follow from a row with rollback) and profile editing (limits, server field errors, updated sidebar). Deleting a tweet is covered too (only your own, confirm, cancel with focus back, error, already deleted). Search is covered too: the debounce with a single request, the query in the URL both ways, trimming, the length limit, no results, following from the results and the side box. Notifications and live updates too: the list, marking read up to the newest shown, the badge and its cap, live refreshes and the catch up on reconnect, the new tweets button, a like that keeps the count and a tweet announced during a load. jsdom has no `EventSource`, so a fake one in the test setup lets each test play the server.
 
 ### 8. Seed
 
@@ -304,11 +377,12 @@ Dates are always UTC (ISO 8601). The frontend displays them in the browser's tim
 
 - `StartupConfigurationCheck` runs right after the configuration files load. Without it a missing `DB_URL` fails deep inside the database setup with `'url' must start with "jdbc"`, which names no variable, and only one problem shows per attempt.
 - Messages name the variable and never its value, since it may be a password or a URL with credentials.
-- Tests get the database from Testcontainers. `src/test/resources/application.properties` holds placeholder values so the check passes without a `.env`, as in CI. It also caps each test context's connection pool at 2. Spring keeps every test context alive with its own pool, and with the default of 10 connections the suite's 11 contexts exceeded PostgreSQL's limit of 100.
+- Tests never read `.env`. They run with the `test` profile, and the `.env` import in `application.yml` is skipped for it, so a test behaves the same on every machine and in CI. Before that, a test that needed the session cookie without `Secure` passed locally, where `.env` turns it off, and failed in CI, which has no `.env`.
+- Tests get the database from Testcontainers. `src/test/resources/application.properties` holds placeholder values so the check passes. It also caps each test context's connection pool at 2. Spring keeps every test context alive with its own pool, and with the default of 10 connections the suite's 11 contexts exceeded PostgreSQL's limit of 100.
 
 ### 10. Bonus
 
-- Docker Compose with PostgreSQL, backend and frontend (nginx), started with `docker compose up --build`. The app is at http://localhost:8000.
+- Docker Compose with PostgreSQL, backend and frontend (nginx). How to start it is in Running it.
   - Only nginx is published, on this machine only (`127.0.0.1`). The backend is reachable only from nginx, which is what makes trusting `X-Forwarded-For` safe.
   - Each service waits for the one it needs to be healthy, not just started: PostgreSQL answers `pg_isready`, the backend answers `/api/auth/csrf`.
   - Backend image: built with Maven in a JDK stage, run on a JRE in a second one. The jar is split into layers, from dependencies to application code, so a code change rebuilds only the last layer. Runs as a user without root.
@@ -333,3 +407,18 @@ Dates are always UTC (ISO 8601). The frontend displays them in the browser's tim
   - On shutdown the streams close before the server stops. A stream never finishes on its own, so the graceful shutdown would otherwise wait its whole 30 second timeout on every deploy. Browsers reconnect to another instance.
   - At most 5 streams per user. A sixth closes the oldest, so one account cannot hold unbounded memory.
   - nginx turns buffering off for `/api/events`, or events would wait until a buffer fills.
+
+### 11. Evolution to serverless on AWS
+
+The app is one Spring Boot service behind nginx, delivered with Docker Compose so that it runs with one command and no cloud account. Moving it to AWS Lambda was considered and left for later, because several of its parts assume a long-running process.
+
+**What would have to change**
+- **Sessions and rate limits.** Both live in memory, and every Lambda instance has its own. They would move to a shared store, such as ElastiCache for Redis through Spring Session for sessions, and Redis or DynamoDB for the rate limit counters.
+- **Cold starts.** A Spring Boot application takes seconds to start. Lambda SnapStart, which restores a snapshot of the started JVM, or a GraalVM native image would bring that below a second.
+- **Database connections.** Each instance opens its own pool, and a traffic spike starts hundreds of instances that would exhaust PostgreSQL's connections. RDS Proxy shares a small pool among all of them.
+- **Live events.** Lambda answers requests and ends, so it cannot hold an SSE stream for minutes nor a `LISTEN` connection. Streams would move to API Gateway WebSocket APIs, with the connected users kept in DynamoDB, and the events would travel through EventBridge or SNS instead of `NOTIFY`.
+- **Startup work.** Flyway migrations and the seed run when the application starts. They would become a deploy step, so a cold start never runs them.
+- **Entry point and frontend.** API Gateway in front of the functions, the React build in S3, and CloudFront serving both under one domain, with `/api/*` routed to API Gateway. One origin keeps the session cookie and CSRF working as they do today.
+- **Infrastructure as code.** CDK or Terraform for all of the above, which today is a single compose file.
+
+**A shorter step.** The same images can run on ECS Fargate or App Runner, behind a load balancer and with RDS for PostgreSQL. Only the shared session and rate limit store is needed to run several instances, and SSE and `LISTEN`/`NOTIFY` keep working. Lambda pays off for spiky traffic or for parts that run on events, such as sending notification emails, rather than for the whole API.
