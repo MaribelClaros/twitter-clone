@@ -1,3 +1,4 @@
+import type { Notification } from '../features/notifications/api'
 import type { Tweet } from '../features/tweets/api'
 import type { Profile, UserSummary } from '../features/users/api'
 
@@ -39,6 +40,20 @@ export function makeUser(username: string, overrides: Partial<UserSummary> = {})
     displayName: username.toUpperCase(),
     bio: '',
     followedByMe: false,
+    ...overrides,
+  }
+}
+
+/** A notification with sensible defaults. Each call gets a new id and an older date, so lists come out newest first. */
+export function makeNotification(overrides: Partial<Notification> = {}): Notification {
+  sequence += 1
+  return {
+    id: `0193d2a0-0000-7000-9000-${String(sequence).padStart(12, '0')}`,
+    type: 'follow',
+    actor: { username: 'bob', displayName: 'Bob' },
+    tweet: null,
+    createdAt: new Date(Date.now() - sequence * 60_000).toISOString(),
+    read: false,
     ...overrides,
   }
 }

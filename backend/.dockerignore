@@ -1,0 +1,4 @@
+# Only what the build needs. A local target/ would make builds slower and less reproducible
+target/
+.idea/
+*.iml

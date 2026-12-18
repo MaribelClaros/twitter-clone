@@ -11,6 +11,7 @@ import com.twitterclone.common.error.NotFoundException;
 import com.twitterclone.common.pagination.Cursor;
 import com.twitterclone.common.pagination.CursorPage;
 import com.twitterclone.follow.FollowQueryRepository.FollowRow;
+import com.twitterclone.notification.NotificationRecorder;
 import com.twitterclone.user.UserRepository;
 import com.twitterclone.user.UserSummary;
 import java.time.Instant;
@@ -38,11 +39,14 @@ class FollowServiceTest {
     @Mock
     private UserRepository userRepository;
 
+    @Mock
+    private NotificationRecorder notifications;
+
     private FollowService followService;
 
     @BeforeEach
     void setUp() {
-        followService = new FollowService(followRepository, followQueryRepository, userRepository);
+        followService = new FollowService(followRepository, followQueryRepository, userRepository, notifications);
     }
 
     @Test
@@ -52,6 +56,7 @@ class FollowServiceTest {
         followService.follow(ANA, "bob");
 
         verify(followRepository).follow(ANA, BOB);
+        verify(notifications).followed(ANA, BOB);
     }
 
     @Test
@@ -61,7 +66,7 @@ class FollowServiceTest {
         assertThatThrownBy(() -> followService.follow(ANA, "ana"))
                 .isInstanceOf(BadRequestException.class)
                 .hasMessage("You cannot follow yourself.");
-        verifyNoInteractions(followRepository);
+        verifyNoInteractions(followRepository, notifications);
     }
 
     @Test
@@ -71,7 +76,7 @@ class FollowServiceTest {
         assertThatThrownBy(() -> followService.follow(ANA, "ghost"))
                 .isInstanceOf(NotFoundException.class)
                 .hasMessage("User not found.");
-        verifyNoInteractions(followRepository);
+        verifyNoInteractions(followRepository, notifications);
     }
 
     @Test

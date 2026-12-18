@@ -30,6 +30,8 @@ class StartupConfigurationCheckTest {
         assertThat(problems(with("SERVER_PORT", "8080"))).isEmpty();
         assertThat(problems(with("SESSION_COOKIE_SECURE", "FALSE"))).isEmpty();
         assertThat(problems(with("APP_SEED_ENABLED", "true"))).isEmpty();
+        assertThat(problems(with("FORWARD_HEADERS_STRATEGY", "native"))).isEmpty();
+        assertThat(problems(with("FORWARD_HEADERS_STRATEGY", "NONE"))).isEmpty();
     }
 
     @Test
@@ -61,6 +63,13 @@ class StartupConfigurationCheckTest {
     void rejectsASecureCookieFlagThatIsNotABoolean(String value) {
         assertThat(problems(with("SESSION_COOKIE_SECURE", value)))
                 .containsExactly("SESSION_COOKIE_SECURE must be true or false");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"framework", "true", ""})
+    void rejectsAnUnsupportedForwardHeadersStrategy(String value) {
+        assertThat(problems(with("FORWARD_HEADERS_STRATEGY", value)))
+                .containsExactly("FORWARD_HEADERS_STRATEGY must be none or native");
     }
 
     @ParameterizedTest

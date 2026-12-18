@@ -1,5 +1,6 @@
 package com.twitterclone.auth;
 
+import jakarta.servlet.DispatcherType;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
@@ -36,7 +37,12 @@ class SecurityConfig {
             SecurityContextRepository securityContextRepository,
             @Qualifier("handlerExceptionResolver") HandlerExceptionResolver exceptionResolver)
             throws Exception {
-        http.authorizeHttpRequests(requests -> requests.requestMatchers(HttpMethod.GET, "/api/auth/csrf")
+        http.authorizeHttpRequests(requests -> requests
+                        // Finishing an async response, such as the event stream, dispatches its request again. It
+                        // was authorized when it began, and by then the session may be gone because of a logout
+                        .dispatcherTypeMatchers(DispatcherType.ASYNC)
+                        .permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/auth/csrf")
                         .permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login")
                         .permitAll()

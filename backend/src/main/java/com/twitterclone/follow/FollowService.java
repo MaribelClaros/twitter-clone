@@ -5,6 +5,7 @@ import com.twitterclone.common.error.NotFoundException;
 import com.twitterclone.common.pagination.Cursor;
 import com.twitterclone.common.pagination.CursorPage;
 import com.twitterclone.follow.FollowQueryRepository.FollowRow;
+import com.twitterclone.notification.NotificationRecorder;
 import com.twitterclone.user.UserRepository;
 import com.twitterclone.user.UserSummary;
 import java.util.List;
@@ -18,14 +19,17 @@ class FollowService {
     private final FollowRepository followRepository;
     private final FollowQueryRepository followQueryRepository;
     private final UserRepository userRepository;
+    private final NotificationRecorder notifications;
 
     FollowService(
             FollowRepository followRepository,
             FollowQueryRepository followQueryRepository,
-            UserRepository userRepository) {
+            UserRepository userRepository,
+            NotificationRecorder notifications) {
         this.followRepository = followRepository;
         this.followQueryRepository = followQueryRepository;
         this.userRepository = userRepository;
+        this.notifications = notifications;
     }
 
     /** Idempotent. Fails if the user does not exist or is the follower themself. */
@@ -36,6 +40,7 @@ class FollowService {
             throw new BadRequestException("You cannot follow yourself.");
         }
         followRepository.follow(followerId, followeeId);
+        notifications.followed(followerId, followeeId);
     }
 
     /** Idempotent. Fails only if the user does not exist. */

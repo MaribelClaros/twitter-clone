@@ -3,9 +3,11 @@ package com.twitterclone.like;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.twitterclone.common.error.NotFoundException;
+import com.twitterclone.notification.NotificationRecorder;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -24,11 +26,14 @@ class LikeServiceTest {
     @Mock
     private LikeRepository likeRepository;
 
+    @Mock
+    private NotificationRecorder notifications;
+
     private LikeService likeService;
 
     @BeforeEach
     void setUp() {
-        likeService = new LikeService(likeRepository);
+        likeService = new LikeService(likeRepository, notifications);
     }
 
     @Test
@@ -37,8 +42,9 @@ class LikeServiceTest {
 
         assertThat(likeService.like(USER, TWEET)).isEqualTo(new LikeResponse(3, true));
 
-        InOrder order = inOrder(likeRepository);
+        InOrder order = inOrder(likeRepository, notifications);
         order.verify(likeRepository).like(USER, TWEET);
+        order.verify(notifications).liked(USER, TWEET);
         order.verify(likeRepository).findStatus(USER, TWEET);
     }
 
@@ -51,6 +57,8 @@ class LikeServiceTest {
         InOrder order = inOrder(likeRepository);
         order.verify(likeRepository).unlike(USER, TWEET);
         order.verify(likeRepository).findStatus(USER, TWEET);
+        // Unliking leaves the notification: it records that the like happened
+        verifyNoInteractions(notifications);
     }
 
     @Test

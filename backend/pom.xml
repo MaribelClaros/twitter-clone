@@ -64,7 +64,7 @@
 		<dependency>
 			<groupId>org.postgresql</groupId>
 			<artifactId>postgresql</artifactId>
-			<scope>runtime</scope>
+			<!-- Compile scope for PGConnection, which receives LISTEN notifications -->
 		</dependency>
 
 		<dependency>

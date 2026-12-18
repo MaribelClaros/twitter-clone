@@ -1,6 +1,7 @@
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { Button } from '../../components/ui/Button'
 import { useCurrentUser } from '../auth/session'
+import { useLiveEvents } from '../realtime/liveEvents'
 import { fetchTimeline } from '../tweets/api'
 import { timelineKey } from '../tweets/cache'
 import { Composer } from '../tweets/Composer'
@@ -21,6 +22,7 @@ export function TimelinePage() {
         <h1 className="text-xl font-bold text-slate-900">Home</h1>
       </header>
       {user && <Composer user={user} />}
+      <NewTweetsBanner onShow={() => timeline.refetch()} />
       {timeline.isPending ? (
         <p role="status" className="p-6 text-center text-slate-500">
           Loading tweets…
@@ -42,5 +44,32 @@ export function TimelinePage() {
         />
       )}
     </>
+  )
+}
+
+/**
+ * Says how many tweets arrived since the timeline loaded, and shows them only when asked, so the list never moves
+ * while the user reads it.
+ */
+function NewTweetsBanner({ onShow }: { onShow: () => void }) {
+  const { newTweets, clearNewTweets } = useLiveEvents()
+  if (newTweets === 0) {
+    return null
+  }
+
+  function show() {
+    clearNewTweets()
+    onShow()
+    window.scrollTo({ top: 0 })
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={show}
+      className="w-full border-b border-slate-200 py-3 text-center text-sky-600 hover:bg-slate-50"
+    >
+      Show {newTweets} new {newTweets === 1 ? 'tweet' : 'tweets'}
+    </button>
   )
 }

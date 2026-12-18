@@ -62,6 +62,14 @@ public class StartupConfigurationCheck implements EnvironmentPostProcessor, Orde
             }
         }
 
+        // Not "framework": it believes the headers from any sender, while "native" only from trusted proxies
+        String forwardHeaders = settings.apply("FORWARD_HEADERS_STRATEGY");
+        if (forwardHeaders != null
+                && !forwardHeaders.equalsIgnoreCase("none")
+                && !forwardHeaders.equalsIgnoreCase("native")) {
+            problems.add("FORWARD_HEADERS_STRATEGY must be none or native");
+        }
+
         return problems;
     }
 

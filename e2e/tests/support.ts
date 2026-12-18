@@ -29,6 +29,10 @@ export async function postTweetViaApi(request: APIRequestContext, content: strin
   await post(request, '/api/tweets', { content })
 }
 
+export async function followViaApi(request: APIRequestContext, username: string) {
+  await send(request, 'PUT', `/api/users/${username}/follow`)
+}
+
 /** Logs in through the form, as a person would. */
 export async function logIn(page: Page, user: TestUser) {
   await page.getByRole('textbox', { name: 'Email' }).fill(user.email)
@@ -37,11 +41,24 @@ export async function logIn(page: Page, user: TestUser) {
 }
 
 async function post(request: APIRequestContext, path: string, body: unknown) {
+  await send(request, 'POST', path, body)
+}
+
+async function send(
+  request: APIRequestContext,
+  method: 'POST' | 'PUT',
+  path: string,
+  body?: unknown,
+) {
   // Like the app: the CSRF cookie first, then the token in the header
   await request.get('/api/auth/csrf')
   const { cookies } = await request.storageState()
   const token = cookies.find((cookie) => cookie.name === 'XSRF-TOKEN')?.value
   expect(token, 'CSRF cookie').toBeTruthy()
-  const response = await request.post(path, { data: body, headers: { 'X-XSRF-TOKEN': token! } })
+  const response = await request.fetch(path, {
+    method,
+    data: body,
+    headers: { 'X-XSRF-TOKEN': token! },
+  })
   expect(response.ok(), `${path} answered ${response.status()}`).toBe(true)
 }

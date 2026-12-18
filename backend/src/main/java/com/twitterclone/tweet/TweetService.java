@@ -4,6 +4,8 @@ import com.twitterclone.common.error.ForbiddenException;
 import com.twitterclone.common.error.NotFoundException;
 import com.twitterclone.common.pagination.Cursor;
 import com.twitterclone.common.pagination.CursorPage;
+import com.twitterclone.realtime.RealtimeEvent.TweetPosted;
+import com.twitterclone.realtime.RealtimePublisher;
 import com.twitterclone.user.User;
 import com.twitterclone.user.UserRepository;
 import java.util.List;
@@ -18,12 +20,17 @@ class TweetService {
     private final TweetRepository tweetRepository;
     private final TweetQueryRepository tweetQueryRepository;
     private final UserRepository userRepository;
+    private final RealtimePublisher realtime;
 
     TweetService(
-            TweetRepository tweetRepository, TweetQueryRepository tweetQueryRepository, UserRepository userRepository) {
+            TweetRepository tweetRepository,
+            TweetQueryRepository tweetQueryRepository,
+            UserRepository userRepository,
+            RealtimePublisher realtime) {
         this.tweetRepository = tweetRepository;
         this.tweetQueryRepository = tweetQueryRepository;
         this.userRepository = userRepository;
+        this.realtime = realtime;
     }
 
     @Transactional
@@ -33,6 +40,7 @@ class TweetService {
                 .orElseThrow(() -> new InsufficientAuthenticationException("The session's user no longer exists"));
         // Flushing runs the insert now, so the creation time set by the database is available for the response
         Tweet tweet = tweetRepository.saveAndFlush(new Tweet(author, request.content()));
+        realtime.publish(new TweetPosted(authorId));
         return TweetResponse.ofNew(tweet);
     }
 

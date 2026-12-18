@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 
 import com.twitterclone.common.error.ForbiddenException;
 import com.twitterclone.common.error.NotFoundException;
+import com.twitterclone.realtime.RealtimePublisher;
 import com.twitterclone.user.User;
 import com.twitterclone.user.UserRepository;
 import java.util.List;
@@ -38,11 +39,14 @@ class TweetServiceTest {
     @Mock
     private UserRepository userRepository;
 
+    @Mock
+    private RealtimePublisher realtime;
+
     private TweetService tweetService;
 
     @BeforeEach
     void setUp() {
-        tweetService = new TweetService(tweetRepository, tweetQueryRepository, userRepository);
+        tweetService = new TweetService(tweetRepository, tweetQueryRepository, userRepository, realtime);
     }
 
     @Test
@@ -52,6 +56,7 @@ class TweetServiceTest {
         assertThatThrownBy(() -> tweetService.create(AUTHOR_ID, new CreateTweetRequest("hello")))
                 .isInstanceOf(InsufficientAuthenticationException.class);
         verify(tweetRepository, never()).saveAndFlush(any());
+        verifyNoInteractions(realtime);
     }
 
     @Test

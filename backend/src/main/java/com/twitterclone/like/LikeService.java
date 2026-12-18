@@ -1,6 +1,7 @@
 package com.twitterclone.like;
 
 import com.twitterclone.common.error.NotFoundException;
+import com.twitterclone.notification.NotificationRecorder;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -9,15 +10,18 @@ import org.springframework.transaction.annotation.Transactional;
 class LikeService {
 
     private final LikeRepository likeRepository;
+    private final NotificationRecorder notifications;
 
-    LikeService(LikeRepository likeRepository) {
+    LikeService(LikeRepository likeRepository, NotificationRecorder notifications) {
         this.likeRepository = likeRepository;
+        this.notifications = notifications;
     }
 
     /** Idempotent. Returns the tweet's like state after the change. Fails if the tweet does not exist. */
     @Transactional
     LikeResponse like(UUID userId, UUID tweetId) {
         likeRepository.like(userId, tweetId);
+        notifications.liked(userId, tweetId);
         return status(userId, tweetId);
     }
 

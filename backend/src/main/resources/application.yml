@@ -17,6 +17,9 @@ spring:
     locale-resolver: fixed
 server:
   port: ${SERVER_PORT:8080}
+  # Only behind a proxy that sets X-Forwarded-For itself, as the nginx in docker-compose does. Otherwise anyone could
+  # send the header and choose the address the rate limits count
+  forward-headers-strategy: ${FORWARD_HEADERS_STRATEGY:none}
   servlet:
     session:
       cookie:
