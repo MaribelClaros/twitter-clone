@@ -35,6 +35,11 @@ class TweetController {
         return tweetService.create(user.id(), body);
     }
 
+    @GetMapping("/tweets/{id}")
+    TweetResponse get(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID id) {
+        return tweetService.get(user.id(), id);
+    }
+
     @DeleteMapping("/tweets/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void delete(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID id) {

@@ -29,6 +29,9 @@ app:
   seed:
     # Off by default, so demo data never reaches a real database by accident
     enabled: ${APP_SEED_ENABLED:false}
+  rate-limits:
+    # Not an operator setting. The end to end tests raise it, since every test signs up its users from the same address
+    registrations-per-ip-per-hour: 5
 ---
 # The .env at the repository root, for running the app on this machine. Tests run with the test profile and never read
 # it, so they behave the same on every machine and in CI

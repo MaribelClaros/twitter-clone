@@ -28,6 +28,8 @@ export default defineConfig({
         SERVER_PORT: String(API_PORT),
         SESSION_COOKIE_SECURE: 'false',
         APP_SEED_ENABLED: 'false',
+        // Every test signs up its own users, all from this machine. Overrides app.rate-limits.registrations-per-ip-per-hour
+        APP_RATELIMITS_REGISTRATIONSPERIPPERHOUR: '100',
       },
       timeout: 180_000,
       reuseExistingServer: false,

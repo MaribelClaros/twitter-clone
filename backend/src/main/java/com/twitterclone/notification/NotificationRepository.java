@@ -29,6 +29,25 @@ class NotificationRepository {
     }
 
     /**
+     * Notifies the tweet's author about a new comment on it. Returns the author, or empty when the commenter is the
+     * author. Every comment is new, so it never conflicts with an earlier one.
+     */
+    Optional<UUID> recordComment(UUID actorId, UUID commentId) {
+        return jdbc.sql("""
+                        INSERT INTO notifications (recipient_id, actor_id, type, tweet_id, comment_id)
+                        SELECT t.author_id, :actorId, 'comment', t.id, c.id
+                        FROM comments c
+                        JOIN tweets t ON t.id = c.tweet_id
+                        WHERE c.id = :commentId AND t.author_id <> :actorId
+                        RETURNING recipient_id
+                        """)
+                .param("actorId", actorId)
+                .param("commentId", commentId)
+                .query(UUID.class)
+                .optional();
+    }
+
+    /**
      * Notifies the tweet's author. Returns the author only if this created the notification. Nothing happens when the
      * actor is the author, the tweet does not exist, or it was already notified.
      */

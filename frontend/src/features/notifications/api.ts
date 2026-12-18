@@ -3,10 +3,12 @@ import type { CursorPage } from '../../api/pagination'
 
 export type Notification = {
   id: string
-  type: 'follow' | 'like'
+  type: 'follow' | 'like' | 'comment'
   actor: { username: string; displayName: string }
-  /** The liked tweet. Null for follows. */
+  /** The liked or commented tweet. Null for follows. */
   tweet: { id: string; content: string } | null
+  /** The new comment. Only for comments. */
+  comment: { id: string; content: string } | null
   createdAt: string
   read: boolean
 }

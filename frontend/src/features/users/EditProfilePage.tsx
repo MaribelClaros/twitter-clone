@@ -64,8 +64,8 @@ function EditProfileForm({ me }: { me: CurrentUser }) {
 
   return (
     <>
-      <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/90 px-4 py-3 backdrop-blur">
-        <h1 className="text-xl font-bold text-slate-900">Edit profile</h1>
+      <header className="sticky top-0 z-10 border-b border-line bg-surface/90 px-4 py-3 backdrop-blur">
+        <h1 className="text-xl font-bold text-fg">Edit profile</h1>
       </header>
       <form onSubmit={onSubmit} noValidate className="space-y-4 px-4 py-4">
         {formError && <FormAlert message={formError} />}

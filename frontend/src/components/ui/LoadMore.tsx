@@ -39,7 +39,7 @@ export function LoadMore({ hasNextPage, isFetchingNextPage, fetchNextPage }: Loa
           {isFetchingNextPage ? 'Loading…' : 'Load more'}
         </Button>
       ) : (
-        <p className="text-sm text-slate-400">You are all caught up</p>
+        <p className="text-sm text-fg-subtle">You are all caught up</p>
       )}
     </div>
   )

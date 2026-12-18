@@ -16,7 +16,7 @@ type UserListProps = {
 /** Users, each with a follow button. */
 export function UserList({ users, label, emptyMessage, loadMore }: UserListProps) {
   if (users.length === 0) {
-    return <p className="p-6 text-center text-slate-500">{emptyMessage}</p>
+    return <p className="p-6 text-center text-fg-subtle">{emptyMessage}</p>
   }
 
   return (
@@ -39,7 +39,7 @@ function UserRow({ user }: { user: UserSummary }) {
   const profilePath = `/u/${user.username}`
 
   return (
-    <div className="flex gap-3 border-b border-slate-200 px-4 py-3">
+    <div className="flex gap-3 border-b border-line px-4 py-3">
       {/* The name below is the accessible link, so this one is skipped by keyboards and screen readers */}
       <Link to={profilePath} tabIndex={-1} aria-hidden="true" className="shrink-0">
         <Avatar username={user.username} displayName={user.displayName} />
@@ -47,13 +47,13 @@ function UserRow({ user }: { user: UserSummary }) {
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-3">
           <Link to={profilePath} className="min-w-0 hover:underline">
-            <span className="block truncate font-bold text-slate-900">{user.displayName}</span>{' '}
-            <span className="block truncate text-sm text-slate-500">@{user.username}</span>
+            <span className="block truncate font-bold text-fg">{user.displayName}</span>{' '}
+            <span className="block truncate text-sm text-fg-subtle">@{user.username}</span>
           </Link>
           {!isMe && <FollowButton target={user} size="sm" />}
         </div>
         {user.bio && (
-          <p className="mt-1 line-clamp-2 break-words text-sm text-slate-700">{user.bio}</p>
+          <p className="mt-1 line-clamp-2 break-words text-sm text-fg-soft">{user.bio}</p>
         )}
       </div>
     </div>

@@ -42,7 +42,7 @@ function returnPath(state: unknown): string {
 
 function FullPageMessage({ text }: { text: string }) {
   return (
-    <main className="flex min-h-dvh items-center justify-center text-slate-500" role="status">
+    <main className="flex min-h-dvh items-center justify-center text-fg-subtle" role="status">
       {text}
     </main>
   )

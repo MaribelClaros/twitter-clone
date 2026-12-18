@@ -16,7 +16,7 @@ export function TweetList({ pages, emptyMessage, ...loadMore }: TweetListProps) 
   const tweets = pages.flatMap((page) => page.items)
 
   if (tweets.length === 0) {
-    return <p className="p-6 text-center text-slate-500">{emptyMessage}</p>
+    return <p className="p-6 text-center text-fg-subtle">{emptyMessage}</p>
   }
 
   return (

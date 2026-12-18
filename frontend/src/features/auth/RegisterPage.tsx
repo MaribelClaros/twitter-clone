@@ -71,9 +71,9 @@ export function RegisterPage() {
           {registerAccount.isPending ? 'Creating account…' : 'Create account'}
         </Button>
       </form>
-      <p className="mt-6 text-center text-sm text-slate-600">
+      <p className="mt-6 text-center text-sm text-fg-muted">
         Already have an account?{' '}
-        <Link to="/login" className="font-semibold text-sky-600 hover:underline">
+        <Link to="/login" className="font-semibold text-accent-strong hover:underline">
           Log in
         </Link>
       </p>

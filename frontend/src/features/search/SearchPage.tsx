@@ -53,12 +53,12 @@ export function SearchPage() {
 
   return (
     <>
-      <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/90 px-4 py-3 backdrop-blur">
+      <header className="sticky top-0 z-10 border-b border-line bg-surface/90 px-4 py-3 backdrop-blur">
         <h1 className="sr-only">Search</h1>
         <label htmlFor={inputId} className="sr-only">
           Search users
         </label>
-        <div className="flex items-center gap-2 rounded-full bg-slate-100 px-4 py-2 text-slate-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-sky-500">
+        <div className="flex items-center gap-2 rounded-full bg-surface-muted px-4 py-2 text-fg-subtle focus-within:bg-surface focus-within:ring-2 focus-within:ring-accent">
           <SearchIcon />
           <input
             id={inputId}
@@ -68,23 +68,23 @@ export function SearchPage() {
             placeholder="Search users"
             autoComplete="off"
             autoFocus
-            className="w-full bg-transparent text-slate-900 outline-none placeholder:text-slate-500"
+            className="w-full bg-transparent text-fg outline-none placeholder:text-fg-subtle"
           />
         </div>
       </header>
 
       {query.length === 0 ? (
-        <p className="p-6 text-center text-slate-500">Find people by their name or username.</p>
+        <p className="p-6 text-center text-fg-subtle">Find people by their name or username.</p>
       ) : tooLong ? (
-        <p role="alert" className="p-6 text-center text-slate-600">
+        <p role="alert" className="p-6 text-center text-fg-muted">
           Search for at most {SEARCH_MAX_LENGTH} characters.
         </p>
       ) : results.isPending ? (
-        <p role="status" className="p-6 text-center text-slate-500">
+        <p role="status" className="p-6 text-center text-fg-subtle">
           Searching…
         </p>
       ) : results.isError ? (
-        <div role="alert" className="p-6 text-center text-slate-600">
+        <div role="alert" className="p-6 text-center text-fg-muted">
           <p>Could not search right now.</p>
           <Button variant="secondary" className="mt-3" onClick={() => results.refetch()}>
             Try again

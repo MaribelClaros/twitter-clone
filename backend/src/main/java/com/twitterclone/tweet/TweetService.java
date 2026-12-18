@@ -44,6 +44,13 @@ class TweetService {
         return TweetResponse.ofNew(tweet);
     }
 
+    @Transactional(readOnly = true)
+    TweetResponse get(UUID viewerId, UUID tweetId) {
+        return tweetQueryRepository
+                .findById(tweetId, viewerId)
+                .orElseThrow(() -> new NotFoundException("Tweet not found."));
+    }
+
     /** The user's tweets, newest first, with the like state for the viewer. The cursor is null for the first page. */
     @Transactional(readOnly = true)
     CursorPage<TweetResponse> listByAuthor(UUID viewerId, String username, Cursor after, int size) {

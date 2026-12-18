@@ -7,6 +7,7 @@ import { UNREAD_COUNT_CAP } from '../notifications/api'
 import { useUnreadCount } from '../notifications/useUnreadCount'
 import { LiveEventsProvider } from '../realtime/LiveEventsProvider'
 import { SearchBox } from '../search/SearchBox'
+import { ThemeButton } from '../theme/ThemeButton'
 
 /**
  * The frame of every signed-in page. Mobile has a bottom bar, tablet an icon sidebar and desktop a sidebar with
@@ -24,9 +25,9 @@ export function AppLayout() {
       <div className="mx-auto flex min-h-dvh max-w-6xl">
         <aside
           aria-label="Sidebar"
-          className="sticky top-0 hidden h-dvh shrink-0 flex-col items-center gap-2 border-r border-slate-200 px-2 py-4 sm:flex lg:w-64 lg:items-stretch lg:px-4"
+          className="sticky top-0 hidden h-dvh shrink-0 flex-col items-center gap-2 border-r border-line px-2 py-4 sm:flex lg:w-64 lg:items-stretch lg:px-4"
         >
-          <p className="mb-4 px-3 text-2xl font-black text-sky-500" aria-hidden="true">
+          <p className="mb-4 px-3 text-2xl font-black text-accent" aria-hidden="true">
             <span className="lg:hidden">F</span>
             <span className="hidden lg:inline">Flock</span>
           </p>
@@ -46,13 +47,14 @@ export function AppLayout() {
               <Avatar username={user.username} displayName={user.displayName} />
               <div className="hidden min-w-0 flex-1 lg:block">
                 <p className="truncate font-semibold">{user.displayName}</p>
-                <p className="truncate text-sm text-slate-500">@{user.username}</p>
+                <p className="truncate text-sm text-fg-subtle">@{user.username}</p>
               </div>
+              <ThemeButton className="rounded-full p-2 text-fg-muted hover:bg-surface-strong" />
               <button
                 type="button"
                 onClick={() => logout.mutate()}
                 disabled={logout.isPending}
-                className="rounded-full p-2 text-slate-600 hover:bg-slate-100 disabled:opacity-50"
+                className="rounded-full p-2 text-fg-muted hover:bg-surface-strong disabled:opacity-50"
                 aria-label="Log out"
                 title="Log out"
               >
@@ -62,7 +64,7 @@ export function AppLayout() {
           )}
         </aside>
 
-        <main className="min-w-0 flex-1 pb-16 sm:border-r sm:border-slate-200 sm:pb-0">
+        <main className="min-w-0 flex-1 pb-16 sm:border-r sm:border-line sm:pb-0">
           <Outlet />
         </main>
 
@@ -76,7 +78,7 @@ export function AppLayout() {
 
         <nav
           aria-label="Main"
-          className="fixed inset-x-0 bottom-0 flex justify-around border-t border-slate-200 bg-white py-2 sm:hidden"
+          className="fixed inset-x-0 bottom-0 flex justify-around border-t border-line bg-surface py-2 sm:hidden"
         >
           <BottomLink to="/" label="Home" icon={<HomeIcon />} />
           <BottomLink to="/search" label="Search" icon={<SearchIcon />} />
@@ -87,11 +89,12 @@ export function AppLayout() {
             unread={unread}
           />
           {user && <BottomLink to={`/u/${user.username}`} label="Profile" icon={<UserIcon />} />}
+          <ThemeButton className="flex flex-col items-center p-2 text-fg-muted" />
           <button
             type="button"
             onClick={() => logout.mutate()}
             disabled={logout.isPending}
-            className="flex flex-col items-center p-2 text-slate-600 disabled:opacity-50"
+            className="flex flex-col items-center p-2 text-fg-muted disabled:opacity-50"
             aria-label="Log out"
           >
             <LogoutIcon />
@@ -114,7 +117,7 @@ function IconWithBadge({ icon, unread = 0 }: Pick<NavItemProps, 'icon' | 'unread
       {icon}
       <span
         aria-hidden="true"
-        className="absolute -top-1.5 -right-2 min-w-5 rounded-full bg-sky-500 px-1 text-center text-xs leading-5 font-bold text-white"
+        className="absolute -top-1.5 -right-2 min-w-5 rounded-full bg-sky-700 px-1 text-center text-xs leading-5 font-bold text-white"
       >
         {unread >= UNREAD_COUNT_CAP ? '99+' : unread}
       </span>
@@ -141,7 +144,7 @@ function SidebarLink({ to, label, icon, unread }: NavItemProps) {
       title={label}
       aria-label={nameWithUnread(label, unread)}
       className={({ isActive }) =>
-        `flex items-center gap-4 rounded-full p-3 text-lg hover:bg-slate-100 ${isActive ? 'font-bold text-slate-900' : 'text-slate-700'}`
+        `flex items-center gap-4 rounded-full p-3 text-lg hover:bg-surface-strong ${isActive ? 'font-bold text-fg' : 'text-fg-soft'}`
       }
     >
       <IconWithBadge icon={icon} unread={unread} />
@@ -158,7 +161,7 @@ function BottomLink({ to, label, icon, unread }: NavItemProps) {
       end
       aria-label={nameWithUnread(label, unread)}
       className={({ isActive }) =>
-        `flex flex-col items-center p-2 ${isActive ? 'text-sky-500' : 'text-slate-600'}`
+        `flex flex-col items-center p-2 ${isActive ? 'text-accent' : 'text-fg-muted'}`
       }
     >
       <IconWithBadge icon={icon} unread={unread} />

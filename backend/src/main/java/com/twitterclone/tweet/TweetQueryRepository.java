@@ -6,6 +6,7 @@ import java.sql.SQLException;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.core.simple.JdbcClient.StatementSpec;
@@ -56,11 +57,19 @@ public class TweetQueryRepository {
             LIMIT :limit
             """;
 
-    // Wraps a page of tweets with their like state. Counting outside the page query guarantees it runs once per
-    // returned tweet, never for the rows the page query discards.
-    private static final String WITH_LIKES = """
+    private static final String BY_ID = """
+            SELECT t.id, t.content, t.created_at, u.username, u.display_name
+            FROM tweets t
+            JOIN users u ON u.id = t.author_id
+            WHERE t.id = :tweetId
+            """;
+
+    // Wraps a page of tweets with their like state and comment count. Counting outside the page query guarantees it
+    // runs once per returned tweet, never for the rows the page query discards.
+    private static final String WITH_COUNTS = """
             SELECT page.id, page.content, page.created_at, page.username, page.display_name,
                    (SELECT count(*) FROM likes l WHERE l.tweet_id = page.id) AS like_count,
+                   (SELECT count(*) FROM comments c WHERE c.tweet_id = page.id) AS comment_count,
                    EXISTS (SELECT 1 FROM likes l WHERE l.tweet_id = page.id AND l.user_id = :viewerId) AS liked_by_me
             FROM (%s) page
             ORDER BY page.created_at DESC, page.id DESC
@@ -88,13 +97,22 @@ public class TweetQueryRepository {
                 .list();
     }
 
+    /** One tweet with the like state for the viewer and its comment count. */
+    public Optional<TweetResponse> findById(UUID tweetId, UUID viewerId) {
+        return jdbc.sql(WITH_COUNTS.formatted(BY_ID))
+                .param("tweetId", tweetId)
+                .param("viewerId", viewerId)
+                .query(TweetQueryRepository::toResponse)
+                .optional();
+    }
+
     private StatementSpec query(String pageQuery, UUID viewerId, Cursor after, int limit) {
         if (after == null) {
-            return jdbc.sql(WITH_LIKES.formatted(pageQuery.formatted("")))
+            return jdbc.sql(WITH_COUNTS.formatted(pageQuery.formatted("")))
                     .param("viewerId", viewerId)
                     .param("limit", limit);
         }
-        return jdbc.sql(WITH_LIKES.formatted(pageQuery.formatted(AFTER_CURSOR)))
+        return jdbc.sql(WITH_COUNTS.formatted(pageQuery.formatted(AFTER_CURSOR)))
                 .param("viewerId", viewerId)
                 .param("createdAt", after.createdAt().atOffset(ZoneOffset.UTC))
                 .param("id", after.id())
@@ -108,6 +126,7 @@ public class TweetQueryRepository {
                 rs.getObject("created_at", OffsetDateTime.class).toInstant(),
                 new TweetResponse.Author(rs.getString("username"), rs.getString("display_name")),
                 rs.getLong("like_count"),
-                rs.getBoolean("liked_by_me"));
+                rs.getBoolean("liked_by_me"),
+                rs.getLong("comment_count"));
     }
 }

@@ -48,12 +48,43 @@ describe('notifications', () => {
     expect(first).toHaveTextContent('New: Carl liked your tweet')
     expect(first).toHaveTextContent('My liked tweet')
     expect(within(first!).getByRole('link', { name: 'Carl' })).toHaveAttribute('href', '/u/carl')
+    expect(within(first!).getByRole('link', { name: 'your tweet' })).toHaveAttribute(
+      'href',
+      '/tweets/t1',
+    )
     expect(second).toHaveTextContent('New: Bob followed you')
 
     expect(await sidebarLink('Notifications')).toBeInTheDocument()
     expect(marked).toEqual([{ upToId: like.id }])
     // Still highlighted on this visit, so the user sees what was new
     expect(first).toHaveTextContent('New:')
+  })
+
+  it('shows a comment with its text and links to the tweet', async () => {
+    signedInAs(ana)
+    const comment = makeNotification({
+      type: 'comment',
+      actor: { username: 'carl', displayName: 'Carl' },
+      tweet: { id: 't1', content: 'My tweet' },
+      comment: { id: 'c1', content: 'Great point' },
+      read: true,
+    })
+    server.use(
+      http.get('/api/notifications', () =>
+        HttpResponse.json({ items: [comment], nextCursor: null }),
+      ),
+    )
+    renderApp('/notifications')
+
+    const list = await screen.findByRole('list', { name: 'Notifications' })
+    const [row] = within(list).getAllByRole('listitem')
+    expect(row).toHaveTextContent('Carl commented on your tweet')
+    expect(row).toHaveTextContent('Great point')
+    expect(row).toHaveTextContent('My tweet')
+    expect(within(row!).getByRole('link', { name: 'your tweet' })).toHaveAttribute(
+      'href',
+      '/tweets/t1',
+    )
   })
 
   it('does not mark anything when the newest is already read', async () => {

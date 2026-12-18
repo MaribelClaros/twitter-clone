@@ -8,8 +8,8 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * Position in a list ordered by creation time and id, newest first. The next page starts right after it. Clients get
- * it as an opaque URL-safe string and send it back unchanged.
+ * Position in a list ordered by creation time and id, newest or oldest first. The next page starts right after it.
+ * Clients get it as an opaque URL-safe string and send it back unchanged.
  */
 public record Cursor(Instant createdAt, UUID id) {
 

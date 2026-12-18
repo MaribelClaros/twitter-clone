@@ -1,10 +1,95 @@
 @import 'tailwindcss';
 
-/* The design is light only, so the page must not inherit a dark canvas from the browser */
+/*
+ * Colors by role. Components use these, never palette colors such as slate-900, so each role is chosen once per
+ * theme here and new components look right in both without extra classes. Saturated colors that read well on both,
+ * like the sky button or the avatars, stay palette colors.
+ *
+ * Every text color keeps a contrast of at least 4.5 against the backgrounds it is used on, and icons at least 3, in
+ * both themes (WCAG AA).
+ */
+@theme inline {
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-surface-strong: var(--surface-strong);
+  --color-backdrop: var(--backdrop);
+  --color-surface-raised: var(--surface-raised);
+  --color-fg: var(--fg);
+  --color-fg-soft: var(--fg-soft);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-subtle: var(--fg-subtle);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-line-subtle: var(--line-subtle);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-tint: var(--accent-tint);
+  --color-like: var(--like);
+  --color-like-tint: var(--like-tint);
+  --color-danger: var(--danger);
+  --color-danger-strong: var(--danger-strong);
+  --color-danger-tint: var(--danger-tint);
+  --color-warning: var(--warning);
+}
+
+/* Light is the default, so the page still reads well if the theme script never runs */
 :root {
   color-scheme: light;
+  --surface: var(--color-white);
+  --surface-muted: var(--color-slate-50);
+  --surface-strong: var(--color-slate-100);
+  /* A card over a backdrop, as on login, must stand out in both themes, so it is lighter in each */
+  --backdrop: var(--color-slate-50);
+  --surface-raised: var(--color-white);
+  --fg: var(--color-slate-900);
+  --fg-soft: var(--color-slate-700);
+  --fg-muted: var(--color-slate-600);
+  --fg-subtle: var(--color-slate-500);
+  --line: var(--color-slate-200);
+  --line-strong: var(--color-slate-300);
+  --line-subtle: var(--color-slate-100);
+  --accent: var(--color-sky-600);
+  --accent-strong: var(--color-sky-700);
+  --accent-soft: var(--color-sky-200);
+  /* Fainter than sky-50, so subtle text on unread notifications keeps its contrast */
+  --accent-tint: color-mix(in oklab, var(--color-sky-500) 4%, var(--color-white));
+  --like: var(--color-rose-600);
+  --like-tint: var(--color-rose-50);
+  --danger: var(--color-red-600);
+  --danger-strong: var(--color-red-700);
+  --danger-tint: var(--color-red-50);
+  --warning: var(--color-amber-700);
+}
+
+/* Set on <html> by public/theme.js before the first paint, and by the theme button after that */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --surface: var(--color-slate-950);
+  --surface-muted: var(--color-slate-900);
+  --surface-strong: var(--color-slate-800);
+  --backdrop: var(--color-slate-950);
+  --surface-raised: var(--color-slate-900);
+  --fg: var(--color-slate-50);
+  --fg-soft: var(--color-slate-200);
+  --fg-muted: var(--color-slate-300);
+  --fg-subtle: var(--color-slate-400);
+  --line: var(--color-slate-800);
+  --line-strong: var(--color-slate-700);
+  --line-subtle: var(--color-slate-900);
+  --accent: var(--color-sky-400);
+  --accent-strong: var(--color-sky-300);
+  --accent-soft: var(--color-sky-800);
+  /* Tints are the color over the dark surface, since a pale fill would glare */
+  --accent-tint: color-mix(in oklab, var(--color-sky-500) 15%, transparent);
+  --like: var(--color-rose-400);
+  --like-tint: color-mix(in oklab, var(--color-rose-500) 15%, transparent);
+  --danger: var(--color-red-400);
+  --danger-strong: var(--color-red-300);
+  --danger-tint: color-mix(in oklab, var(--color-red-500) 15%, transparent);
+  --warning: var(--color-amber-400);
 }
 
 body {
-  @apply bg-white text-slate-900 antialiased;
+  @apply bg-surface text-fg antialiased;
 }

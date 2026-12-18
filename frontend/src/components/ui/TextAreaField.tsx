@@ -20,18 +20,18 @@ export function TextAreaField({
   const note = error ?? hint
   return (
     <div className={className}>
-      <label htmlFor={id} className="mb-1 block text-sm font-medium text-slate-700">
+      <label htmlFor={id} className="mb-1 block text-sm font-medium text-fg-soft">
         {label}
       </label>
       <textarea
         id={id}
         aria-invalid={error ? true : undefined}
         aria-describedby={note ? noteId : undefined}
-        className="block w-full resize-none rounded-lg border border-slate-300 px-3 py-2 text-slate-900 outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-200 aria-invalid:border-red-500"
+        className="block w-full resize-none rounded-lg border border-line-strong px-3 py-2 text-fg outline-none focus:border-accent focus:ring-2 focus:ring-accent-soft aria-invalid:border-red-500"
         {...textareaProps}
       />
       {note && (
-        <p id={noteId} className={`mt-1 text-sm ${error ? 'text-red-600' : 'text-slate-500'}`}>
+        <p id={noteId} className={`mt-1 text-sm ${error ? 'text-danger' : 'text-fg-subtle'}`}>
           {note}
         </p>
       )}

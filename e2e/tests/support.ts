@@ -25,8 +25,17 @@ export async function registerViaApi(request: APIRequestContext, user: TestUser)
   await post(request, '/api/auth/register', user)
 }
 
-export async function postTweetViaApi(request: APIRequestContext, content: string) {
-  await post(request, '/api/tweets', { content })
+/** Posts a tweet and returns its id. */
+export async function postTweetViaApi(
+  request: APIRequestContext,
+  content: string,
+): Promise<string> {
+  const response = await post(request, '/api/tweets', { content })
+  return ((await response.json()) as { id: string }).id
+}
+
+export async function commentViaApi(request: APIRequestContext, tweetId: string, content: string) {
+  await post(request, `/api/tweets/${tweetId}/comments`, { content })
 }
 
 export async function followViaApi(request: APIRequestContext, username: string) {
@@ -40,8 +49,8 @@ export async function logIn(page: Page, user: TestUser) {
   await page.getByRole('button', { name: 'Log in' }).click()
 }
 
-async function post(request: APIRequestContext, path: string, body: unknown) {
-  await send(request, 'POST', path, body)
+function post(request: APIRequestContext, path: string, body: unknown) {
+  return send(request, 'POST', path, body)
 }
 
 async function send(
@@ -61,4 +70,5 @@ async function send(
     headers: { 'X-XSRF-TOKEN': token! },
   })
   expect(response.ok(), `${path} answered ${response.status()}`).toBe(true)
+  return response
 }

@@ -10,12 +10,17 @@ export type Tweet = {
   author: { username: string; displayName: string }
   likeCount: number
   likedByMe: boolean
+  commentCount: number
 }
 
 export type LikeStatus = Pick<Tweet, 'likeCount' | 'likedByMe'>
 
 export function fetchTimeline(cursor: string | null): Promise<CursorPage<Tweet>> {
   return api<CursorPage<Tweet>>(`/timeline${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`)
+}
+
+export function fetchTweet(tweetId: string): Promise<Tweet> {
+  return api<Tweet>(`/tweets/${encodeURIComponent(tweetId)}`)
 }
 
 export function createTweet(content: string): Promise<Tweet> {

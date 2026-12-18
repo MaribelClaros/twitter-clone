@@ -5,7 +5,13 @@ import java.time.Instant;
 import java.util.UUID;
 
 public record TweetResponse(
-        UUID id, String content, Instant createdAt, Author author, long likeCount, boolean likedByMe) {
+        UUID id,
+        String content,
+        Instant createdAt,
+        Author author,
+        long likeCount,
+        boolean likedByMe,
+        long commentCount) {
 
     public record Author(String username, String displayName) {
 
@@ -14,9 +20,9 @@ public record TweetResponse(
         }
     }
 
-    /** A tweet that was just created, so nobody has liked it yet. */
+    /** A tweet that was just created, so nobody has liked or commented on it yet. */
     static TweetResponse ofNew(Tweet tweet) {
         return new TweetResponse(
-                tweet.getId(), tweet.getContent(), tweet.getCreatedAt(), Author.from(tweet.getAuthor()), 0, false);
+                tweet.getId(), tweet.getContent(), tweet.getCreatedAt(), Author.from(tweet.getAuthor()), 0, false, 0);
     }
 }

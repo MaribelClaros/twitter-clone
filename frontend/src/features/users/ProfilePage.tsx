@@ -20,7 +20,7 @@ export function ProfilePage() {
 
   if (profile.isPending) {
     return (
-      <p role="status" className="p-6 text-center text-slate-500">
+      <p role="status" className="p-6 text-center text-fg-subtle">
         Loading profile…
       </p>
     )
@@ -28,8 +28,8 @@ export function ProfilePage() {
   if (profile.isError) {
     const notFound = profile.error instanceof ApiError && profile.error.status === 404
     return (
-      <div role="alert" className="p-6 text-center text-slate-600">
-        <p className="font-semibold text-slate-900">
+      <div role="alert" className="p-6 text-center text-fg-muted">
+        <p className="font-semibold text-fg">
           {notFound ? 'This account does not exist' : 'Could not load this profile.'}
         </p>
         {notFound ? (
@@ -44,9 +44,9 @@ export function ProfilePage() {
   }
   return (
     <>
-      <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/90 px-4 py-2 backdrop-blur">
-        <h1 className="truncate text-xl font-bold text-slate-900">{profile.data.displayName}</h1>
-        <p className="text-sm text-slate-500">{countLabel(profile.data.tweetsCount, 'tweet')}</p>
+      <header className="sticky top-0 z-10 border-b border-line bg-surface/90 px-4 py-2 backdrop-blur">
+        <h1 className="truncate text-xl font-bold text-fg">{profile.data.displayName}</h1>
+        <p className="text-sm text-fg-subtle">{countLabel(profile.data.tweetsCount, 'tweet')}</p>
       </header>
       <ProfileHeader profile={profile.data} />
       <UserTweets username={profile.data.username} />
@@ -59,13 +59,13 @@ function ProfileHeader({ profile }: { profile: Profile }) {
   const isMe = me?.username.toLowerCase() === profile.username.toLowerCase()
 
   return (
-    <section aria-label="Profile" className="border-b border-slate-200 px-4 py-4">
+    <section aria-label="Profile" className="border-b border-line px-4 py-4">
       <div className="flex items-start justify-between gap-3">
         <Avatar username={profile.username} displayName={profile.displayName} size="lg" />
         {isMe ? (
           <Link
             to="/settings/profile"
-            className="rounded-full border border-slate-300 px-4 py-2 font-semibold text-slate-900 hover:bg-slate-100"
+            className="rounded-full border border-line-strong px-4 py-2 font-semibold text-fg hover:bg-surface-strong"
           >
             Edit profile
           </Link>
@@ -73,18 +73,16 @@ function ProfileHeader({ profile }: { profile: Profile }) {
           <FollowButton target={profile} />
         )}
       </div>
-      <p className="mt-3 text-xl font-bold break-words text-slate-900">{profile.displayName}</p>
-      <p className="text-slate-500">@{profile.username}</p>
-      {profile.bio && (
-        <p className="mt-3 whitespace-pre-wrap break-words text-slate-900">{profile.bio}</p>
-      )}
-      <p className="mt-3 text-sm text-slate-500">Joined {monthAndYear(profile.createdAt)}</p>
-      <p className="mt-2 flex gap-4 text-sm text-slate-500">
+      <p className="mt-3 text-xl font-bold break-words text-fg">{profile.displayName}</p>
+      <p className="text-fg-subtle">@{profile.username}</p>
+      {profile.bio && <p className="mt-3 whitespace-pre-wrap break-words text-fg">{profile.bio}</p>}
+      <p className="mt-3 text-sm text-fg-subtle">Joined {monthAndYear(profile.createdAt)}</p>
+      <p className="mt-2 flex gap-4 text-sm text-fg-subtle">
         <Link to={`/u/${profile.username}/following`} className="hover:underline">
-          <strong className="text-slate-900">{profile.followingCount}</strong> Following
+          <strong className="text-fg">{profile.followingCount}</strong> Following
         </Link>
         <Link to={`/u/${profile.username}/followers`} className="hover:underline">
-          <strong className="text-slate-900">{profile.followersCount}</strong>{' '}
+          <strong className="text-fg">{profile.followersCount}</strong>{' '}
           {profile.followersCount === 1 ? 'Follower' : 'Followers'}
         </Link>
       </p>
@@ -102,14 +100,14 @@ function UserTweets({ username }: { username: string }) {
 
   if (tweets.isPending) {
     return (
-      <p role="status" className="p-6 text-center text-slate-500">
+      <p role="status" className="p-6 text-center text-fg-subtle">
         Loading tweets…
       </p>
     )
   }
   if (tweets.isError) {
     return (
-      <div role="alert" className="p-6 text-center text-slate-600">
+      <div role="alert" className="p-6 text-center text-fg-muted">
         <p>Could not load these tweets.</p>
         <Button variant="secondary" className="mt-3" onClick={() => tweets.refetch()}>
           Try again

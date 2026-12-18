@@ -6,6 +6,7 @@ import { AppLayout } from '../features/layout/AppLayout'
 import { NotificationsPage } from '../features/notifications/NotificationsPage'
 import { SearchPage } from '../features/search/SearchPage'
 import { TimelinePage } from '../features/timeline/TimelinePage'
+import { TweetPage } from '../features/tweets/TweetPage'
 import { FollowListPage } from '../features/users/FollowListPage'
 import { EditProfilePage } from '../features/users/EditProfilePage'
 import { ProfilePage } from '../features/users/ProfilePage'
@@ -28,6 +29,7 @@ export const routes: RouteObject[] = [
           { path: '/u/:username', element: <ProfilePage /> },
           { path: '/u/:username/followers', element: <FollowListPage list="followers" /> },
           { path: '/u/:username/following', element: <FollowListPage list="following" /> },
+          { path: '/tweets/:tweetId', element: <TweetPage /> },
           { path: '/search', element: <SearchPage /> },
           { path: '/notifications', element: <NotificationsPage /> },
           { path: '/settings/profile', element: <EditProfilePage /> },

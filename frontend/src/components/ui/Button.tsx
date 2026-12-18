@@ -6,8 +6,8 @@ type ButtonProps = ComponentProps<'button'> & {
 }
 
 const VARIANTS = {
-  primary: 'bg-sky-500 text-white hover:bg-sky-600',
-  secondary: 'border border-slate-300 text-slate-900 hover:bg-slate-100',
+  primary: 'bg-sky-700 text-white hover:bg-sky-800',
+  secondary: 'border border-line-strong text-fg hover:bg-surface-strong',
   danger: 'bg-red-600 text-white hover:bg-red-700',
 }
 

@@ -28,20 +28,20 @@ export function FollowListPage({ list }: { list: FollowList }) {
 
   return (
     <>
-      <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/90 backdrop-blur">
+      <header className="sticky top-0 z-10 border-b border-line bg-surface/90 backdrop-blur">
         <div className="flex items-center gap-4 px-4 py-2">
           <Link
             to={`/u/${name}`}
-            className="rounded-full p-2 text-slate-700 hover:bg-slate-100"
+            className="rounded-full p-2 text-fg-soft hover:bg-surface-strong"
             aria-label={`Back to @${name}`}
           >
             <BackIcon />
           </Link>
           <div className="min-w-0">
-            <h1 className="truncate text-xl font-bold text-slate-900">
+            <h1 className="truncate text-xl font-bold text-fg">
               {profile.data?.displayName ?? `@${username}`}
             </h1>
-            <p className="truncate text-sm text-slate-500">@{name}</p>
+            <p className="truncate text-sm text-fg-subtle">@{name}</p>
           </div>
         </div>
         <nav aria-label="Connections" className="flex">
@@ -50,7 +50,7 @@ export function FollowListPage({ list }: { list: FollowList }) {
               key={tab}
               to={`/u/${name}/${tab}`}
               className={({ isActive }) =>
-                `flex-1 border-b-2 py-3 text-center font-semibold hover:bg-slate-50 ${isActive ? 'border-sky-500 text-slate-900' : 'border-transparent text-slate-500'}`
+                `flex-1 border-b-2 py-3 text-center font-semibold hover:bg-surface-muted ${isActive ? 'border-accent text-fg' : 'border-transparent text-fg-subtle'}`
               }
             >
               {TITLES[tab]}
@@ -60,16 +60,16 @@ export function FollowListPage({ list }: { list: FollowList }) {
       </header>
 
       {users.isPending ? (
-        <p role="status" className="p-6 text-center text-slate-500">
+        <p role="status" className="p-6 text-center text-fg-subtle">
           Loading…
         </p>
       ) : users.isError ? (
         users.error instanceof ApiError && users.error.status === 404 ? (
-          <p role="alert" className="p-6 text-center font-semibold text-slate-900">
+          <p role="alert" className="p-6 text-center font-semibold text-fg">
             This account does not exist
           </p>
         ) : (
-          <div role="alert" className="p-6 text-center text-slate-600">
+          <div role="alert" className="p-6 text-center text-fg-muted">
             <p>Could not load this list.</p>
             <Button variant="secondary" className="mt-3" onClick={() => users.refetch()}>
               Try again

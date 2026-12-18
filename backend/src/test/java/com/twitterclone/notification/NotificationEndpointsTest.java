@@ -98,6 +98,45 @@ class NotificationEndpointsTest {
         assertThat(list).bodyJson().extractingPath("$.items[0].type").isEqualTo("like");
         assertThat(list).bodyJson().extractingPath("$.items[0].tweet.id").isEqualTo(tweetId);
         assertThat(list).bodyJson().extractingPath("$.items[0].tweet.content").isEqualTo("my first tweet");
+        assertThat(list).bodyJson().extractingPath("$.items[0].comment").isNull();
+    }
+
+    @Test
+    void eachCommentNotifiesTheAuthorWithTheTweetAndTheComment() {
+        String tweetId = tweet(ana, "my first tweet");
+
+        comment(bob, tweetId, "first thought");
+        comment(bob, tweetId, "second thought");
+
+        MvcTestResult list = list(ana, "");
+        assertThat(list).bodyJson().extractingPath("$.items[0].type").isEqualTo("comment");
+        assertThat(list).bodyJson().extractingPath("$.items[0].actor.username").isEqualTo("bob");
+        assertThat(list).bodyJson().extractingPath("$.items[0].tweet.id").isEqualTo(tweetId);
+        assertThat(list).bodyJson().extractingPath("$.items[0].tweet.content").isEqualTo("my first tweet");
+        assertThat(list).bodyJson().extractingPath("$.items[0].comment.content").isEqualTo("second thought");
+        assertThat(list).bodyJson().extractingPath("$.items[1].comment.content").isEqualTo("first thought");
+        assertThat(unreadCount(ana)).isEqualTo(2);
+    }
+
+    @Test
+    void commentingYourOwnTweetDoesNotNotify() {
+        comment(ana, tweet(ana, "hello"), "replying to myself");
+
+        assertThat(unreadCount(ana)).isZero();
+    }
+
+    @Test
+    void deletingACommentRemovesItsNotification() {
+        String commentId = JsonPath.read(body(comment(bob, tweet(ana, "hello"), "soon gone")), "$.id");
+
+        assertThat(mvc.delete()
+                        .uri("/api/comments/" + commentId)
+                        .with(csrfToken())
+                        .session(bob)
+                        .exchange())
+                .hasStatus(HttpStatus.NO_CONTENT);
+
+        assertThat(unreadCount(ana)).isZero();
     }
 
     @Test
@@ -252,6 +291,20 @@ class NotificationEndpointsTest {
                 .exchange();
         assertThat(created).hasStatus(HttpStatus.CREATED);
         return JsonPath.read(body(created), "$.id");
+    }
+
+    private MvcTestResult comment(MockHttpSession session, String tweetId, String content) {
+        MvcTestResult created = mvc.post()
+                .uri("/api/tweets/" + tweetId + "/comments")
+                .with(csrfToken())
+                .session(session)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"content": "%s"}
+                        """.formatted(content))
+                .exchange();
+        assertThat(created).hasStatus(HttpStatus.CREATED);
+        return created;
     }
 
     private void like(MockHttpSession session, String tweetId) {

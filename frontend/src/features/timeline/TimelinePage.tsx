@@ -18,17 +18,21 @@ export function TimelinePage() {
 
   return (
     <>
-      <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/90 px-4 py-3 backdrop-blur">
-        <h1 className="text-xl font-bold text-slate-900">Home</h1>
+      <header className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-surface/90 px-4 py-3 backdrop-blur">
+        <h1 className="text-xl font-bold text-fg">Home</h1>
+        {/* Phones have no sidebar, so the brand shows here. The page title already names the app for screen readers */}
+        <p className="text-xl font-black text-accent sm:hidden" aria-hidden="true">
+          Flock
+        </p>
       </header>
       {user && <Composer user={user} />}
       <NewTweetsBanner onShow={() => timeline.refetch()} />
       {timeline.isPending ? (
-        <p role="status" className="p-6 text-center text-slate-500">
+        <p role="status" className="p-6 text-center text-fg-subtle">
           Loading tweets…
         </p>
       ) : timeline.isError ? (
-        <div role="alert" className="p-6 text-center text-slate-600">
+        <div role="alert" className="p-6 text-center text-fg-muted">
           <p>Could not load your timeline.</p>
           <Button variant="secondary" className="mt-3" onClick={() => timeline.refetch()}>
             Try again
@@ -67,7 +71,7 @@ function NewTweetsBanner({ onShow }: { onShow: () => void }) {
     <button
       type="button"
       onClick={show}
-      className="w-full border-b border-slate-200 py-3 text-center text-sky-600 hover:bg-slate-50"
+      className="w-full border-b border-line py-3 text-center text-accent-strong hover:bg-surface-muted"
     >
       Show {newTweets} new {newTweets === 1 ? 'tweet' : 'tweets'}
     </button>

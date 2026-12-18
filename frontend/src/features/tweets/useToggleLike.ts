@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { setLiked, type Tweet } from './api'
-import { tweetListsKey, updateTweetInLists } from './cache'
+import { tweetKey, tweetListsKey, updateCachedTweet } from './cache'
 
 /**
  * Likes or unlikes a tweet, showing the change right away. If the request fails the tweet goes back to how it was,
@@ -11,24 +11,27 @@ export function useToggleLike() {
   return useMutation({
     mutationFn: (tweet: Tweet) => setLiked(tweet.id, !tweet.likedByMe),
     onMutate: async (tweet) => {
-      // A list loading at this moment would overwrite the optimistic change with stale data
-      await queryClient.cancelQueries({ queryKey: tweetListsKey })
+      // A list or the tweet loading at this moment would overwrite the optimistic change with stale data
+      await Promise.all([
+        queryClient.cancelQueries({ queryKey: tweetListsKey }),
+        queryClient.cancelQueries({ queryKey: tweetKey(tweet.id) }),
+      ])
       const liked = !tweet.likedByMe
-      updateTweetInLists(queryClient, tweet.id, (cached) => ({
+      updateCachedTweet(queryClient, tweet.id, (cached) => ({
         ...cached,
         likedByMe: liked,
         likeCount: Math.max(0, cached.likeCount + (liked ? 1 : -1)),
       }))
     },
     onError: (_error, tweet) => {
-      updateTweetInLists(queryClient, tweet.id, (cached) => ({
+      updateCachedTweet(queryClient, tweet.id, (cached) => ({
         ...cached,
         likedByMe: tweet.likedByMe,
         likeCount: tweet.likeCount,
       }))
     },
     onSuccess: (status, tweet) => {
-      updateTweetInLists(queryClient, tweet.id, (cached) => ({ ...cached, ...status }))
+      updateCachedTweet(queryClient, tweet.id, (cached) => ({ ...cached, ...status }))
     },
   })
 }

@@ -3,6 +3,7 @@ package com.twitterclone.auth;
 import com.twitterclone.common.ratelimit.RateLimiter;
 import java.time.Duration;
 import java.util.Locale;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 /**
@@ -13,7 +14,11 @@ class AuthRateLimits {
 
     private final RateLimiter loginAttemptsPerIp = new RateLimiter(20, Duration.ofMinutes(1));
     private final RateLimiter failedLoginsPerEmailAndIp = new RateLimiter(5, Duration.ofMinutes(15));
-    private final RateLimiter registrationsPerIp = new RateLimiter(5, Duration.ofHours(1));
+    private final RateLimiter registrationsPerIp;
+
+    AuthRateLimits(@Value("${app.rate-limits.registrations-per-ip-per-hour}") int registrationsPerIpPerHour) {
+        this.registrationsPerIp = new RateLimiter(registrationsPerIpPerHour, Duration.ofHours(1));
+    }
 
     void beforeLogin(String clientIp, String email) {
         loginAttemptsPerIp.consume(clientIp);

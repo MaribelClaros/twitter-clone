@@ -22,7 +22,7 @@ export function SearchBox() {
       <label htmlFor={inputId} className="sr-only">
         Search users
       </label>
-      <div className="flex items-center gap-2 rounded-full bg-slate-100 px-4 py-2 text-slate-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-sky-500">
+      <div className="flex items-center gap-2 rounded-full bg-surface-muted px-4 py-2 text-fg-subtle focus-within:bg-surface focus-within:ring-2 focus-within:ring-accent">
         <SearchIcon />
         <input
           id={inputId}
@@ -31,7 +31,7 @@ export function SearchBox() {
           onChange={(event) => setValue(event.target.value)}
           placeholder="Search users"
           autoComplete="off"
-          className="w-full bg-transparent text-slate-900 outline-none placeholder:text-slate-500"
+          className="w-full bg-transparent text-fg outline-none placeholder:text-fg-subtle"
         />
       </div>
     </form>
